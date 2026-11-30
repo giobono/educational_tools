@@ -96,6 +96,8 @@ def test_every_link_between_the_apps_goes_to_a_page_that_exists():
     # /apps/gioianie/sanzognie.html: no such page (D2Dev's return of 29 Nov §7).
     html = _read("apps/gioianie/gioianie_iterate.html")
     assert 'href="sanzognie.html"' not in html
+    # The same test then found the page's link back, `gioianie_index.html`, dead in the same way.
+    assert 'gioianie_index.html' not in html
     assert '<a class="cr-bottom-btn" href="/apps/sanzognie/">Phase 3 · Coding →</a>' in html
     for app in ("gioianie", "sanzognie", "corres", "pluralitie"):
         for page in (ROOT / "apps" / app).glob("*.html"):
