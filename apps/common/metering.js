@@ -490,6 +490,29 @@
     refresh().catch(() => {});
   }
 
+  // S22: a free project's typology over the concept limit (OD's brief to
+  // D2Dev of 1 Dec 2026, §2). The limit is the server's; the page never
+  // holds a number of its own. The top-up offer shows only while top-ups
+  // are enabled, as on S7.
+  function conceptLimit(n) {
+    let html = `<p class="cr-gate-body">${withLinks(fmt(str('S22.text'), { nn: n }))}</p>`;
+    if (topupsOn()) html += `<div class="artie-topup">
+      <button type="button" class="cr-gate-action" id="artie-topup-btn">${esc(str('S7.topup_button'))}</button></div>`;
+    showPanel('concept_limit', html);
+    const add = topupsOn() ? $('artie-topup-btn') : null;
+    if (add) add.onclick = () => openBuy();
+  }
+  // gioianie, at the end of Phase 1: the same message when the typology it
+  // produced is over this project's free_concept_limit (/v1/account; null
+  // when the project holds bought use). Returns true when it was shown.
+  function conceptNotice(n) {
+    const p = currentProject();
+    const limit = p ? p.free_concept_limit : null;
+    if (typeof limit !== 'number' || !(n > limit)) return false;
+    conceptLimit(n);
+    return true;
+  }
+
   function line(s, v) {
     showPanel(s, `<p class="cr-gate-body">${withLinks(fmt(str(s + '.text'), v))}</p>`);
   }
@@ -501,6 +524,7 @@
     const v = { email: state.account && state.account.person && state.account.person.email };
     switch (err.code) {
       case 'allowance_exhausted': stop(err); return true;
+      case 'free_concept_limit': conceptLimit((err.detail && err.detail.concepts) || ''); return true;
       case 'interrupted_by_restart': interrupted(err); return true;
       case 'service_at_capacity':
         showPanel('capacity', `<h2 class="cr-gate-title">${esc(str('S9.heading'))}</h2><p class="cr-gate-body">${withLinks(str('S9.body'))}</p>`);
@@ -609,5 +633,5 @@
   }
 
   window.ArtieMetering = { init, token, projectId, chooseProject, observeResponse, requireTerms, handled, refresh,
-                           openBuy, buy };
+                           openBuy, buy, conceptNotice };
 })();

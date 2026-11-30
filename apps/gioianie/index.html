@@ -299,6 +299,10 @@ async function runPhase1(fresh) {
     const excludedIds = (typology.provenance && typology.provenance.excluded_documents) || [];
     const excludedNames = excludedIds.map(id => docIdToName[id] || id);
     showResults(allTerms, excludedNames);
+    // A free project's typology over the concept limit: the message sanzognie
+    // would refuse with, shown here so the researcher can reduce it now
+    // (OD's brief to D2Dev of 1 Dec 2026, §2).
+    window.ArtieMetering.conceptNotice(allTerms.length);
     showReused((typology.provenance && typology.provenance.extraction_documents) || [], docIdToName);
   } catch (err) {
     // The stop, capacity and account states are shown by metering.js in the
