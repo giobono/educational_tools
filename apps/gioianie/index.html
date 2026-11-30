@@ -17,9 +17,9 @@
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202611261900"></script>
+  <script src="/apps/common/metering_strings.js?v=202612010835"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
-  <script src="/apps/common/metering.js?v=202611261900"></script>
+  <script src="/apps/common/metering.js?v=202612010835"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
   <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
   <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
@@ -302,7 +302,9 @@ async function runPhase1(fresh) {
     // A free project's typology over the concept limit: the message sanzognie
     // would refuse with, shown here so the researcher can reduce it now
     // (OD's brief to D2Dev of 1 Dec 2026, §2).
-    window.ArtieMetering.conceptNotice(allTerms.length);
+    // Guarded: a browser holding an older metering.js must still see its
+    // results (AD's walk of 1 Dec, difference 1).
+    if (typeof window.ArtieMetering.conceptNotice === 'function') window.ArtieMetering.conceptNotice(allTerms.length);
     showReused((typology.provenance && typology.provenance.extraction_documents) || [], docIdToName);
   } catch (err) {
     // The stop, capacity and account states are shown by metering.js in the
