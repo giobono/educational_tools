@@ -39,13 +39,14 @@ def test_the_page_carries_cds_wording():
         # P3
         'placeholder="the run reference CorRes gave you"',
         # P5
+        # (one phrase changed 30 Nov 2026, AD's rulings note §3.2; test_pluralitie_ad_rulings_30_nov.py)
         "Counted from your matrix, frame by frame: the concepts that set each frame apart, how many documents "
-        "carry it, which concepts travel together, and where the frames meet. No model is used in this step. "
+        "have at least one of its member concepts, which concepts travel together, and where the frames meet. No model is used in this step. "
         "A concept appearing in a document is not that document's position on the issue.",
-        # P9, CD's current text (pending: AD returned it with a change)
+        # P9, as AD changed it and CD accepted (CD's handoff of 30 Nov 2026 §1)
         "The report carries each frame's working definition, the evidence it rests on, the documents to read "
-        "first, every earlier definition and the whole conversation. The frames stay provisional until you run "
-        "the reviewer's checks in CorRes.",
+        "first, every earlier definition and the whole conversation. The frames stay provisional until the "
+        "reviewer's checks have been run in CorRes.",
         # P11
         "A Markdown file. Your work is also kept here: this page's address brings you back to it.",
     ]:
@@ -55,9 +56,9 @@ def test_the_page_carries_cds_wording():
     assert "<title>pluralitie — Define and discuss the frames</title>" in page
 
 
-def test_p9_and_p15_are_marked_pending_where_they_are_built():
-    assert "PENDING CD (P9)" in _html()
-    assert "PENDING CD (P15)" in _js()
+def test_p15_is_marked_pending_where_it_was_built():
+    # P9 was settled by CD on 30 Nov; P15 now waits on AD and CD together.
+    assert "PENDING AD/CD (P15)" in _js()
 
 
 def test_the_old_page_is_retired_and_its_line_is_gone():
@@ -93,7 +94,7 @@ def test_the_evidence_uses_cds_labels(tmp_path):
     t = _text(r["evidence"])
     assert "sets this frame apart — 1" in t and "drawn towards another frame — 1" in t      # P13
     assert "marks this frame out" not in t and "shared with another frame" not in t
-    assert "together in 120 documents · 2.4 times more often than if independent" in t      # P15 (pending)
+    assert "together in 120 documents" in t and "times more often" not in t                 # P15 left out, 30 Nov
     assert "× chance" not in t
     assert 'title="drawn towards another frame, towards Frame B · in 300 documents"' in r["evidence"]   # P14
 

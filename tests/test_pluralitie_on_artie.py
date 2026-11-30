@@ -138,7 +138,10 @@ def test_arriving_from_corres_with_a_run_opens_it_at_once_and_no_model_is_called
     assert r["replaced"] == "?session=pls_0123456789abcdef"     # a reload returns to the same work
     assert "3325" in r["recap"] and "Frame A" in r["recap"] and "chance check" in r["recap"]
     t = _text(r["evidence"])
-    assert "Carried by 1200 documents, 36% of the corpus" in t and "together in 120 documents · 2.4 times more often than if independent" in t
+    # A session opened before 30 Nov 2026 holds its old count, which counted something else; the
+    # page says so rather than give it AD's words (test_pluralitie_ad_rulings_30_nov.py has the new).
+    assert "1200 documents counted for this frame as pluralitie counted them before 30 November 2026" in t
+    assert "together in 120 documents" in t and "carried by" not in t.lower()
     assert "same-sex_marriage1.0-881" in t and "In no frame: Other." in t
     assert "Capacity &lt;b&gt;" in r["evidence"]                  # what the server sent is escaped
     assert r["calls"] == [] and r["framesShown"] == "none"
