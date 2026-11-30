@@ -100,9 +100,19 @@
   const SET_BY = { 'model draft': 'drafted by the model', 'accepted proposal': 'proposal you accepted',
     researcher: 'written by you' };
 
+  // AD's rulings note of 30 Nov 2026 §3.2: not "carried by". Until v3.0 B.9's
+  // measure is built, the count is "documents with at least one member
+  // concept", in those words. A session opened before 30 Nov holds the old
+  // count, which counted something else, under its old name.
+  // PENDING CD: the words around AD's are D2Dev's.
+  const memberDocs = f => (f.documents_with_a_member_concept !== undefined
+    ? f.documents_with_a_member_concept : f.documents_carrying);
+  const noOther = f => (f.documents_with_no_member_concept_of_another_frame !== undefined
+    ? f.documents_with_no_member_concept_of_another_frame : f.documents_carrying_only_this_frame);
+
   function recap() {
     const ev = session.evidence, src = session.source;
-    const frames = ev.frames.map(f => `<li><strong>${esc(f.name)}</strong> — ${f.members.length} concept${f.members.length === 1 ? '' : 's'}, carried by ${f.documents_carrying} documents</li>`).join('');
+    const frames = ev.frames.map(f => `<li><strong>${esc(f.name)}</strong> — ${f.members.length} concept${f.members.length === 1 ? '' : 's'}${f.documents_with_a_member_concept !== undefined ? `, ${memberDocs(f)} documents with at least one member concept` : ''}</li>`).join('');
     const checks = (ev.checks_done || []).length
       ? `Checks already run in CorRes: ${ev.checks_done.map(c => esc(c.replace(/_/g, ' '))).join(', ')}.`
       : "The reviewer's checks have not yet been run in CorRes on this analysis, so these frames are provisional.";
@@ -133,17 +143,22 @@
     const groups = Object.keys(CLASS_LABEL).map(cls => by(cls).length
       ? `<div class="pl-frame-sub">${esc(CLASS_LABEL[cls])} — ${by(cls).length}</div><div class="pl-chips">${chips(by(cls))}</div>` : '').join('');
     const pairs = f.strongest_pairs.filter(p => p.documents_with_both).slice(0, 4).map(p =>
-      // PENDING CD (P15): AD sighted this with a change ("{lift} times as often as
-      // if independent") and returned it to CD. CD's current text is built, as
-      // OD's brief of 27 Nov row 3 directs, until CD answers.
-      `<li><span class="pl-doc-id">${esc(p.concepts[0])} + ${esc(p.concepts[1])}</span><span class="pl-doc-score">together in ${p.documents_with_both} documents${p.lift ? ` · ${p.lift} times more often than if independent` : ''}</span></li>`).join('');
-    const meets = f.meets_other_frames.map(o =>
-      `<li><span class="pl-doc-id">with ${esc(o.frame)}</span><span class="pl-doc-score">${o.documents_carrying_both} documents carry both (${pct(o.share_of_this_frames_documents)} of this frame's)</span></li>`).join('');
+      // PENDING AD/CD (P15): the lift line is left out (OD's brief of 30 Nov
+      // 2026 §1.7). Every association is now CorRes's residual (AD's rulings
+      // note of 30 Nov §3.1), and P15 waits for wording in residual terms.
+      `<li><span class="pl-doc-id">${esc(p.concepts[0])} + ${esc(p.concepts[1])}</span><span class="pl-doc-score">together in ${p.documents_with_both} documents</span></li>`).join('');
+    const meets = f.meets_other_frames.map(o => {
+      const both = o.documents_with_members_of_both !== undefined ? o.documents_with_members_of_both : o.documents_carrying_both;
+      // PENDING CD: D2Dev's words, after AD's §3.2.
+      return `<li><span class="pl-doc-id">with ${esc(o.frame)}</span><span class="pl-doc-score">${both} documents have member concepts of both (${pct(o.share_of_this_frames_documents)} of this frame's)</span></li>`;
+    }).join('');
     const docs = f.typical_documents.map(t =>
       `<li><span class="pl-doc-id">${esc(t.label || t.document)}</span><span class="pl-doc-score">${t.carries.length} of ${t.of_members} concepts${t.also_carries_from_other_frames.length ? ` · also ${t.also_carries_from_other_frames.length} from other frames` : ' · none from other frames'}</span></li>`).join('');
     return `<div class="pl-frame">
       <div class="pl-frame-head"><span class="pl-frame-num">${esc(f.id)}</span><h3 class="pl-frame-name">${esc(f.name)}</h3></div>
-      <p class="pl-frame-desc">Carried by ${f.documents_carrying} documents, ${pct(f.share_of_corpus)} of the corpus; ${f.documents_carrying_only_this_frame} carry this frame and no other.${f.no_distinguishing_concept ? ' No concept sets this frame apart on its own. The count is of documents carrying its placed concepts.' : ''}</p>
+      <p class="pl-frame-desc">${f.documents_with_a_member_concept !== undefined
+        ? `${memberDocs(f)} documents with at least one member concept, ${pct(f.share_of_corpus)} of the corpus; ${noOther(f)} of them have no member concept of another frame.`
+        : `${memberDocs(f)} documents counted for this frame as pluralitie counted them before 30 November 2026, ${pct(f.share_of_corpus)} of the corpus. Open the analysis again for the current count.`}${f.no_distinguishing_concept ? ' No concept sets this frame apart on its own. The count is of documents carrying its placed concepts.' : ''}</p>
       ${groups}
       ${pairs ? `<div class="pl-frame-sub">Concepts that travel together</div><ul class="pl-docs">${pairs}</ul>` : ''}
       ${meets ? `<div class="pl-frame-sub">Where it meets the other frames</div><ul class="pl-docs">${meets}</ul>` : ''}
