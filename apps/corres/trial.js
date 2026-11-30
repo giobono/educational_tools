@@ -321,6 +321,38 @@
   };
 
   // --- page 3 ---------------------------------------------------------------------
+  // OD's brief of 30 Nov 2026 §2 (AD's rulings note of 30 Nov, ruling 4):
+  // sanzognie's low-confidence cells go back to the researcher, who corrects
+  // them or accepts them, before the analysis starts. The API has already
+  // taken the marks off, so a marked column stays a concept.
+  function renderMarks() {
+    // PENDING CD: every sentence in this block is D2Dev's.
+    const lc = run.low_confidence;
+    const open = !!(lc && lc.status === 'open');
+    $('#p3-go').disabled = open;
+    if (!lc) { $('#p3-marks').innerHTML = ''; return; }
+    const cols = Object.keys(lc.columns).map((col) => `${esc(col)} (${lc.columns[col]})`).join(', ');
+    if (!open) {
+      $('#p3-marks').innerHTML = `<p class="tr-small">${cnt(lc.count, 'cell')} marked low-confidence by sanzognie: ${lc.corrected || 0} corrected, the rest accepted as coded. This is recorded in the decision log.</p>`;
+      return;
+    }
+    $('#p3-marks').innerHTML = `<div class="tr-q"><p><strong>${cnt(lc.count, 'cell')} in your file ${lc.count === 1 ? 'was' : 'were'} marked low-confidence by sanzognie</strong>, in ${cols}. Each column stays a concept. Check each cell against its document: change the score where it is wrong, then accept the rest as coded. What you decide is recorded in the decision log.</p>
+      <table class="tr-marks"><thead><tr><th>Document</th><th>Concept</th><th>Score</th></tr></thead><tbody>
+      ${lc.cells.map((x, i) => `<tr><td>${esc(x.document)}</td><td>${esc(x.column)}</td><td><input type="number" step="any" class="tr-mark" data-i="${i}" value="${esc(x.value)}" style="width:5rem"/></td></tr>`).join('')}
+      </tbody></table>
+      <button class="btn btn-outline" id="p3-marks-go">Accept the rest as coded</button></div>`;
+    $('#p3-marks-go').onclick = async () => {
+      const corrections = $$('.tr-mark').map((el) => ({ el, x: lc.cells[+el.dataset.i] }))
+        .filter(({ el, x }) => el.value !== '' && +el.value !== +x.value)
+        .map(({ el, x }) => ({ document: x.document, column: x.column, value: +el.value }));
+      $('#p3-marks-go').disabled = true;
+      try {
+        run = await call('POST', `/runs/${run.run_id}/low-confidence`, { corrections });
+        renderMarks();
+      } catch (e) { fail(e); $('#p3-marks-go').disabled = false; }
+    };
+  }
+
   function afterCheck(secs) {
     const c = run.check;
     $('#p3-opening').innerHTML = esc(OPENING) + tip('p3.opening');
@@ -351,6 +383,7 @@
       + '<label><input type="checkbox" id="fq2-unsure"/> Not sure yet</label>';
     $('#p3-time').textContent = 'Checking the file took ' + fmtS(run.timings && run.timings.check);
     $('#p3-go').hidden = !!run.stored_example;
+    renderMarks();
     reached = Math.max(reached, 3); renderNotes(); renderStored(); renderRights(); show('p3');
   }
   $('#p3-go').onclick = async () => {
