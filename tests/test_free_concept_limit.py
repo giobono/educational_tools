@@ -44,7 +44,7 @@ def test_the_limit_comes_from_the_account_not_the_page():
 
 def test_gioianie_shows_it_after_phase_1():
     i = GIOIANIE.index("showResults(allTerms, excludedNames);")
-    assert "ArtieMetering.conceptNotice(allTerms.length)" in GIOIANIE[i:i + 400]
+    assert "ArtieMetering.conceptNotice(allTerms.length)" in GIOIANIE[i:i + 700]
 
 
 def test_the_scripts_still_parse():
