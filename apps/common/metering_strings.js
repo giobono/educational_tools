@@ -114,6 +114,11 @@ window.ARTIE_STRINGS = {
   // restart-sweep brief of 25 Nov 2026, §3.4). CD, given by Geoff in chat as
   // CD's human half, 26 Nov 2026.
   S21: { text: 'Changes to background processes require you to retry. We apologise for the inconvenience.' },
+  // S22 — a free project's typology is over the concept limit (402
+  // free_concept_limit from sanzognie; shown by gioianie after Phase 1).
+  // PENDING CD: Geoff's wording, 1 Dec 2026 (OD's brief to D2Dev of 1 Dec,
+  // §2); CD may refine it. {nn} is the typology's number of concepts.
+  S22: { text: 'Your typology tests {nn} concepts. This is likely to exceed the limit of a free account. We recommend that you reduce the number of concepts, or purchase additional processing power to complete your analysis. If you have a large number of documents to analyse, you may need to top up as you go.' },
 
   // Text CD has not written. Marked so a reader sees it is not copy.
   UNFILLED: {
