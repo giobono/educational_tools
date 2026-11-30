@@ -61,6 +61,10 @@
 </div>
 <button class="export-btn" id="export-btn">↓ Download CSV for review</button>
 </div>
+<div class="results-reused" id="results-reused" style="display:none;margin:0.6rem 0;">
+<p id="reused-text"></p>
+<button class="export-btn" id="run-fresh-btn">Run fresh</button>
+</div>
 <div class="filter-bar">
 <button class="filter-btn active" id="filter-all" onclick="setFilter('all')">All terms</button>
 <button class="filter-btn ambig-filter" id="filter-ambig" onclick="setFilter('ambiguous')">Ambiguous only</button>
@@ -231,7 +235,8 @@ function setPipeDone(i) {
 }
 
 // ── Main run ────────────────────────────────────────────────────────
-document.getElementById('run-btn').addEventListener('click', runPhase1);
+document.getElementById('run-btn').addEventListener('click', () => runPhase1(false));
+document.getElementById('run-fresh-btn').addEventListener('click', () => runPhase1(true));
 
 // Server-side wiring (processing separation, PSI v0.5 §3 step 3/4): the
 // per-document extraction and consolidation prompts run in
@@ -243,7 +248,7 @@ document.getElementById('run-btn').addEventListener('click', runPhase1);
 // repairJSON) were removed 14 Jul 2026 after Hosting's live confirmation
 // of this wiring against api-local (item 6 re-run — see
 // processing_separation_acceptance_test_evidence_v0_2.md).
-async function runPhase1() {
+async function runPhase1(fresh) {
   clearError();
   allTerms = [];
   document.getElementById('results-area').classList.remove('active');
@@ -277,6 +282,9 @@ async function runPhase1() {
     salience_scale: [0, 3],
     coding_rounds_max: 1,
   };
+  // AD's rulings note of 30 Nov 2026, ruling 5: "Run fresh" reuses no
+  // earlier extraction, and every document is extracted, and charged, again.
+  if (fresh === true) params.run_fresh = true;
 
   try {
     const created = await callAppAPI('gioianie', 'phase1/consolidate', { corpus, params });
@@ -291,6 +299,7 @@ async function runPhase1() {
     const excludedIds = (typology.provenance && typology.provenance.excluded_documents) || [];
     const excludedNames = excludedIds.map(id => docIdToName[id] || id);
     showResults(allTerms, excludedNames);
+    showReused((typology.provenance && typology.provenance.extraction_documents) || [], docIdToName);
   } catch (err) {
     // The stop, capacity and account states are shown by metering.js in the
     // product's own design; anything else is still an error here.
@@ -319,6 +328,23 @@ function updatePipelineFromProgress(progress, totalDocs) {
   }
 }
 
+
+// ── Reused extractions (AD's rulings note of 30 Nov 2026, ruling 5) ─────
+// The API reuses a document's earlier extraction when the person, the text,
+// the prompt and the model are all the same, and says so. The page names
+// which were reused and from when, and offers "Run fresh", which is charged.
+function showReused(extractions, docIdToName) {
+  // PENDING CD: every sentence here is D2Dev's.
+  const box = document.getElementById('results-reused');
+  const reused = extractions.filter(e => e.reused);
+  if (!reused.length) { box.style.display = 'none'; return; }
+  const names = reused.map(e => `${docIdToName[e.doc_id] || e.doc_id} (${e.original_date || 'an earlier run'})`);
+  document.getElementById('reused-text').textContent =
+    `${reused.length} of your documents ${reused.length === 1 ? 'was' : 'were'} not extracted again: ` +
+    `the extraction made earlier with the same text, prompt and model was used, and not charged a second time. ` +
+    `${names.join('; ')}. Run fresh to extract every document again; that is charged.`;
+  box.style.display = '';
+}
 
 // ── Results display ─────────────────────────────────────────────────
 function showResults(terms, excludedDocuments) {
