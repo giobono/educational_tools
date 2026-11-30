@@ -87,3 +87,18 @@ def test_the_app_is_switched_by_its_config_outside_the_tree(app):
     assert "appActive" in _read(f"apps/{app}/config.example.js")
     for page in PAGES[app]:
         assert "window.enforceAppActive();" in _read(page)
+
+
+# ---- 30 Nov 2026: the way on from Phase 2 (OD's brief of that day, §1.4) -----------
+
+def test_every_link_between_the_apps_goes_to_a_page_that_exists():
+    # gioianie's Phase 2 page linked to `sanzognie.html`, which resolves to
+    # /apps/gioianie/sanzognie.html: no such page (D2Dev's return of 29 Nov §7).
+    html = _read("apps/gioianie/gioianie_iterate.html")
+    assert 'href="sanzognie.html"' not in html
+    assert '<a class="cr-bottom-btn" href="/apps/sanzognie/">Phase 3 · Coding →</a>' in html
+    for app in ("gioianie", "sanzognie", "corres", "pluralitie"):
+        for page in (ROOT / "apps" / app).glob("*.html"):
+            for target in re.findall(r'class="cr-bottom-btn" href="([^"#?]+)"', page.read_text(encoding="utf-8")):
+                where = (ROOT / target.lstrip("/")) if target.startswith("/") else (page.parent / target)
+                assert (where / "index.html").is_file() if target.endswith("/") else where.is_file(), (page.name, target)
