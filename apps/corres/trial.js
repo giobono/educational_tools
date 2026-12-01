@@ -116,8 +116,18 @@
   // sends the person to sign in; S10–S15 by code); the page's toast otherwise.
   function fail(e) {
     if (SIGN_IN && window.ArtieMetering && window.ArtieMetering.handled(e)) return;
-    toast(e && e.message ? e.message : String(e));
+    stopLine(e && e.message ? e.message : String(e));
   }
+  // AD's brief to D2Dev of 1 Dec 2026, items 9 and 12: every stop shows its
+  // plain line, and the refusal of another person's run its own, on the page
+  // the researcher is on, until the next action. A toast went in six seconds.
+  function stopLine(text) {
+    const box = $('#tr-stop');
+    box.textContent = String(text || '').trim();
+    box.hidden = !box.textContent;
+    if (!box.hidden && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+  }
+  function clearStop() { const box = $('#tr-stop'); box.textContent = ''; box.hidden = true; }
   function toast(msg) { const t = $('#tr-toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 6000); }
   // Trial brief v1.2 §2.2 (F10): whole seconds from a minute up, so neither
   // "1 min 60 s" nor "60.0 s" can appear; hours once there are any.
@@ -200,8 +210,9 @@
   function renderRights() {
     const box = $('#tr-rights'), r = run && run.rights;
     if (!r) { box.hidden = true; box.innerHTML = ''; return; }
-    box.innerHTML = `${esc(r.short)} <a href="#" id="tr-rights-more">Rights and citation.</a><div id="tr-rights-full" hidden>${rightsFull(r)}</div>`;
-    $('#tr-rights-more').onclick = (e) => { e.preventDefault(); const f = $('#tr-rights-full'); f.hidden = !f.hidden; };
+    // AD's brief to D2Dev of 1 Dec 2026, item 14: the statement and citation
+    // open in place, with no "#" address; a disclosure the browser opens itself.
+    box.innerHTML = `${esc(r.short)} <details id="tr-rights-more"><summary>Rights and citation.</summary>${rightsFull(r)}</details>`;
     box.hidden = false;
   }
 
@@ -295,6 +306,7 @@
     controls.forEach((b) => { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
     const btn = controls.find((b) => b.dataset.ex === id && b.tagName === 'BUTTON');
     const title = btn ? btn.textContent : id;
+    clearStop();
     progressStart(title, null);
     try {
       const t0 = performance.now();
@@ -315,6 +327,7 @@
   $('#tr-upload').onsubmit = async (ev) => {
     ev.preventDefault();
     const f = $('#tr-file').files[0]; if (!f) return;
+    clearStop();
     const fd = new FormData(); fd.append('file', f); fd.append('corpus_id', $('#tr-cid').value || 'upload');
     try { const t0 = performance.now(); run = await call('POST', '/runs/upload', fd, true); started = Date.now(); const s = (performance.now() - t0) / 1000; $('#p2-time').textContent = 'Upload and check took ' + fmtS(s); afterCheck(s); }
     catch (e) { fail(e); }
@@ -353,9 +366,34 @@
     };
   }
 
+  // AD's brief to D2Dev of 1 Dec 2026, item 8. PENDING CD: the first sentence
+  // of each is AD's draft; what follows is D2Dev's, and says what CorRes does:
+  // below six concept columns G4 stops at its first step; below the document
+  // minimum it stops once the documents that can't say anything are set
+  // aside; either way before any view or frames are drawn. The figures are
+  // G4's own, from the run (`minimums`). The concept count follows the roles
+  // as the researcher sets them.
+  const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const word = (n) => (n >= 0 && n < NUMBER_WORDS.length ? NUMBER_WORDS[n] : String(n));
+  function belowMinimum() {
+    const min = run.minimums || { documents: 50, concepts: 6 };
+    const sel = $$('#p3-roles select');
+    const n = sel.length ? sel.filter((x) => x.value === 'concept').length : run.check.concepts.length;
+    const docs = run.check.documents;
+    const lines = [];
+    if (n < min.concepts) lines.push(`CorRes needs at least ${word(min.concepts)} concept columns to find frames; your file has ${n}. With fewer, the analysis stops at its first step, before any view or frames are drawn.`);
+    if (docs < min.documents) lines.push(`CorRes needs at least ${min.documents} documents for a full analysis; your file has ${docs}. With fewer, the analysis stops after its first checks, before any view or frames are drawn.`);
+    return lines;
+  }
+  function renderPrecheck() {
+    const lines = belowMinimum();
+    $('#p3-precheck').innerHTML = lines.length ? `<div class="tr-precheck">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '';
+    return lines.length > 0;
+  }
   function afterCheck(secs) {
     const c = run.check;
-    $('#p3-opening').innerHTML = esc(OPENING) + tip('p3.opening');
+    // The stray "?" after the opening paragraph is gone (item 8).
+    $('#p3-opening').innerHTML = esc(OPENING);
     // AD response of 12 Nov §2 (countersigned 13 Nov): the combined detail,
     // a family that fails the single-select test, and identical documents on
     // yes/no data, each in its plain form.
@@ -364,7 +402,8 @@
     const dg = (c.diagnostics || {}).identical;
     $('#p3-summary').innerHTML = (c.document_details.length
       ? `<p>${cnt(c.documents, 'document')}. ${cnt(c.concepts.length, 'concept')}. Document details: ${esc(c.document_details.join(', '))}.${tip('p3.summary')}</p>`
-      : `<p>${cnt(c.documents, 'document')} and ${cnt(c.concepts.length, 'concept')}. No document details were found, so the frames will be shown without who voices them.</p>`)
+      // Never "the frames will be shown" when they can't be (item 8).
+      : `<p>${cnt(c.documents, 'document')} and ${cnt(c.concepts.length, 'concept')}. No document details were found${belowMinimum().length ? '.' : ', so the frames will be shown without who voices them.'}</p>`)
       + ss.map((f) => `<p class="tr-small">${esc(f.name)}: treated as one detail with ${f.columns.length + 1} values (${esc(f.columns.map((col) => col.slice(f.name.length + 1)).join(', '))}, or none).</p>`).join('')
       + failedSS.map((f) => `<p class="tr-small">${esc(f.name)}: ${esc(f.reason_plain || f.reason)}.</p>`).join('')
       + (dg ? `<p class="tr-small">${cnt(dg.documents, 'document')} share their values with others (${cnt(dg.sets, 'set')}; the largest ${dg.largest_set}). On yes/no data that is expected, and nothing is changed.</p>` : '');
@@ -373,6 +412,8 @@
       : '<div class="tr-q"><p>Your file is ready. Nothing in it needs a decision before the analysis.</p></div>';
     const roles = c.roles;
     $('#p3-roles').innerHTML = `<details><summary>Every column and what we think it is (change any)</summary><div class="tr-roles">${Object.keys(roles).map((col) => `<label>${esc(col)} <select data-col="${esc(col)}">${['concept', 'covariate', 'label', 'id', 'exclude'].map((r) => `<option value="${r}" ${roles[col] === r ? 'selected' : ''}>${{ concept: 'concept', covariate: 'document detail', label: 'label (shown, not analysed)', id: 'document identifier', exclude: 'remove' }[r]}</option>`).join('')}</select></label>`).join('')}</div></details>`;
+    renderPrecheck();
+    $$('#p3-roles select').forEach((x) => { x.addEventListener('change', renderPrecheck); });
     $('#fq1').textContent = FQ1; $('#fq2').textContent = FQ2;
     // AD brief of 20 Nov §2: the box (inventory 3.13) is shown only when the
     // file has at least one category detail; when there are none, nothing
@@ -393,6 +434,7 @@
     answers.roles = {}; $$('#p3-roles select').forEach((s) => { if (s.value !== run.check.roles[s.dataset.col]) answers.roles[s.dataset.col] = s.value; });
     const framing = { publish: ($('input[name=fq1]:checked') || {}).value === 'yes', attributes: $$('.fq2:checked').map((x) => x.value), not_sure_yet: $('#fq2-unsure').checked };
     $('#p3-go').disabled = true;
+    clearStop();
     try {
       const t = await call('POST', `/runs/${run.run_id}/confirm`, { answers, framing, point_x: $('#tr-pointx').value });
       show('p4'); await runMain(t.task_id);
@@ -464,7 +506,7 @@
       const plain = String(er.plain || 'The analysis stopped.').trim();
       const lead = /first view is still shown/.test(plain) ? '' : "The run couldn't continue. ";
       const details = /reviewer's report\.?$/.test(plain) ? '' : " Details are in the reviewer's report.";
-      toast(lead + plain + details); return;
+      stopLine(lead + plain + details); return;
     }
     await refreshFrames();
     if (frames.defaults) renderDefaults();
@@ -586,6 +628,10 @@
 
   // --- page 6 ---------------------------------------------------------------------
   let liveItem = false;
+  // AD's brief to D2Dev of 1 Dec 2026, item 15 (Annexe v2.2 §4.6): a finished
+  // check shows only its "done in" time and an unfinished one no estimate. The
+  // estimates were false: standard reruns "about 17 min 12 s" against 7 h 30 min
+  // taken, the chance check "about 5 min" against 8 min 49 s.
   function renderChecklist() {
     const f = frames; if (!f) return;
     if (isUpload()) { renderAskForChecks(); return; }
@@ -601,7 +647,7 @@
     $('#p6-items').innerHTML = f.checklist.filter((i) => i.shown).map((i) => {
       const can = i.available && !liveItem && !review && i.state !== 'running';
       return `<li class="tr-item"><div class="lab">${esc(i.label)}${tip('p6.item.label.' + i.label)}${i.state === 'done' ? ' · done in ' + fmtS(i.seconds) : ''}</div>
-        <b>${esc(i.title)}</b>${tip('p6.item.' + i.key + '.title')}: ${esc(i.question)}<br><span class="tr-small">About ${fmtS(i.estimate_seconds)}${i.available ? '' : ' · available after the chance check'}${i.key === 'compare_types' ? ' · offered because ' + i.tracked.map((t) => `${esc(t.frame)} is strongly tied to ${esc(t.detail)}`).join('; ') : ''}</span><br>
+        <b>${esc(i.title)}</b>${tip('p6.item.' + i.key + '.title')}: ${esc(i.question)}<br><span class="tr-small">${[i.available ? '' : 'available after the chance check', i.key === 'compare_types' ? 'offered because ' + i.tracked.map((t) => `${esc(t.frame)} is strongly tied to ${esc(t.detail)}`).join('; ') : ''].filter(Boolean).join(' · ')}</span><br>
         ${i.key === 'bridging_readings' ? '<button class="tr-btn" data-bridge>Read the shared concepts</button>' : (P6_READ_ONLY ? '' : `<button class="tr-btn ${can ? 'tr-primary' : ''}" data-item="${i.key}" ${can ? '' : 'disabled'}>${i.state === 'done' ? 'Run again' : 'Run'}</button>`)}
         ${i.state === 'failed' ? `<div class="tr-small">This item couldn't finish: ${esc(i.plain_error || 'it stopped')}</div>` : ''}</li>`;
     }).join('');
@@ -663,7 +709,7 @@
     if (P6_READ_ONLY) return;
     liveItem = true; renderChecklist();
     const item = frames.checklist.find((i) => i.key === key) || { title: key }; const t0 = Date.now();
-    progressStart(item.title, item.estimate_seconds, 'Nothing else starts while this runs. You can rename frames, browse the table and read the shared concepts.');
+    progressStart(item.title, null, 'Nothing else starts while this runs. You can rename frames, browse the table and read the shared concepts.');
     try {
       const t = await call('POST', `/runs/${run.run_id}/checklist`, { item: key });
       await waitTask(t.task_id, async () => {

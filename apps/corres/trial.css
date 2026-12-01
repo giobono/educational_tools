@@ -129,3 +129,12 @@ table.tr-k td, table.tr-k th { border: 1px solid var(--rule, #ddd); padding: .15
   font-family: var(--font-display, serif); }
 .tr-rights-line a { color: var(--accent, #0a7ea4); }
 .tr-rights-line .tr-rights { font-family: var(--font-body, 'Barlow', sans-serif); background: var(--paper, #fff); margin-top: .5rem; }
+
+/* AD's brief to D2Dev of 1 Dec 2026, items 8, 9, 12 and 14: a stop or a
+   refusal stays on the page until the next action; page 3's minimums are
+   said before the run; the rights statement opens in place. */
+.tr-stop { flex-basis: 100%; background: #fbeaea; border-left: 3px solid #b3261e; padding: .5rem .9rem; font-size: .92rem; }
+.tr-precheck { background: #f6f3ea; border-left: 3px solid #b08900; padding: .5rem 1rem; margin: .6rem 0; }
+.tr-precheck p { margin: .3rem 0; }
+.tr-rights-line details { display: inline; }
+.tr-rights-line summary { display: inline; cursor: pointer; color: var(--accent, #0a7ea4); text-decoration: underline; }

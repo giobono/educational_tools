@@ -32,6 +32,12 @@
   // metering.js; anything else is said plainly here.
   function failed(err) {
     if (window.ArtieMetering && window.ArtieMetering.handled(err)) return;
+    // AD's brief to D2Dev of 1 Dec 2026, item 11: another person's analysis is
+    // refused in the server's own sentence, which names pluralitie (PENDING CD),
+    // with no code number and no "didn't finish". Elsewhere the server's
+    // sentence, never "API error 403".
+    if (err && err.detail && err.detail.message) err.message = err.detail.message;
+    if (err && err.code === 'not_your_run') { showError(err.message); return; }
     showError(err && err.code ? `That didn't finish: ${err.message}`
       : "We can't reach the service right now. Please try again in a few minutes.");
   }
