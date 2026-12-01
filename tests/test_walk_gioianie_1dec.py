@@ -79,3 +79,12 @@ def test_the_saturation_retry_checks_only_those_at_the_larger_cap_and_keeps_the_
     assert "runPhase2({ only: leftOut.map(x => x.title), longer: true })" in s
     assert "longer: !!opts.longer" in s
     assert "allResults = keptResults.concat(" in s
+
+
+def test_the_typology_csv_names_what_was_left_out(tmp_path):
+    then = ("showLeftOut(" + LEFT + "); var GOT = null; Blob = function (parts) { GOT = parts.join(''); };"
+            " URL = { createObjectURL: function () { return 'u'; }, revokeObjectURL: function () {} };"
+            " document.createElement = function () { return { click: function () {} }; };"
+            " exportCSV([{ term: 't', definition: 'd', ambiguous: false, ambiguity_note: '', source_docs: [] }]);")
+    r = _page(tmp_path, "apps/gioianie/index.html", then, "JSON.stringify(GOT)")
+    assert "# Left out, as you chose: gioianie couldn't read doc-02.txt: the answer was too long to finish." in r

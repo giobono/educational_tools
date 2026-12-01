@@ -275,7 +275,9 @@ function showIncomplete(leftOut, extracted) {
   document.getElementById('gi-go-on').onclick = () => runPhase1(false, 'go_on');
 }
 // §2.3.4: what went forward without, recorded with the typology.
+let lastLeftOut = [];
 function showLeftOut(leftOut) {
+  lastLeftOut = leftOut || [];
   const box = document.getElementById('gi-decision');
   if (!leftOut || !leftOut.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="gi-decision"><p>This typology was built without ${leftOut.length} document${leftOut.length === 1 ? '' : 's'}, as you chose. That is recorded with the typology and in its decision log.</p>
@@ -475,6 +477,9 @@ function exportCSV(terms) {
   const instructions = [
     '# CORRELATING RESONANCE — PHASE 1 CANDIDATE TERM LIST',
     '# Generated: ' + new Date().toLocaleDateString(),
+    // What went forward without (AD's brief to D2Dev of 1 Dec 2026, §2.3.4).
+    // PENDING CD: D2Dev's words.
+    ...lastLeftOut.map(x => `# Left out, as you chose: ${giLine(x)}`),
     '#',
     '# RESEARCHER REVIEW INSTRUCTIONS',
     '# ─────────────────────────────────────────────────────────────────────────────',
