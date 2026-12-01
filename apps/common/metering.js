@@ -451,15 +451,26 @@
 
   // S7 / S8. The product's own design, not an error page (spec v0.2 F5). The
   // partial result is the task record, downloadable from the screen.
+  // The app's name as the suite writes it, for {app} (AD's brief to D2Dev of
+  // 1 Dec 2026, ruling 2.1.5: every stop message names its app).
+  const APP_NAMES = { corres: 'CorRes', gioianie: 'gioianie', sanzognie: 'sanzognie', pluralitie: 'pluralitie' };
+  function appName() { return APP_NAMES[state.appId] || state.appId || ''; }
+  // What the stopped task kept, if anything: the "safe" sentence and the
+  // record's download are shown only then (item 10, ruling 2.1.1).
+  function keptSomething(err) {
+    const kept = err && err.task && err.task.result && err.task.result.kept;
+    return !!(kept && Object.keys(kept).length);
+  }
   function stop(err) {
     const member = err.scope === 'member';
     const p = currentProject() || {};
-    const v = { reset_date: resetDate(p.resets_on) };
+    const v = { reset_date: resetDate(p.resets_on), app: appName() };
     const s = member ? 'S8' : 'S7';
-    let html = `<h2 class="cr-gate-title">${esc(str(s + '.heading'))}</h2>
-      <p class="cr-gate-body">${withLinks(fmt(str(s + '.body'), v))}</p>`;
+    const kept = keptSomething(err);
+    let html = `<h2 class="cr-gate-title">${esc(fmt(str(s + '.heading'), v))}</h2>
+      <p class="cr-gate-body">${withLinks(fmt(str(s + '.body'), v))}${!member && kept ? ' ' + esc(str('S7.safe')) : ''}</p>`;
     if (!member) {
-      if (err.task) html += `<p class="artie-partial"><a href="#" id="artie-partial-link">${esc(str('S7.partial_link'))}</a></p>`;
+      if (kept) html += `<p class="artie-partial"><a href="#" id="artie-partial-link">${esc(str('S7.partial_link'))}</a></p>`;
       if (topupsOn()) html += `<div class="artie-topup">
         <p class="cr-gate-body">${esc(fmt(str('S7.topup'), v))}</p>
         <button type="button" class="cr-gate-action" id="artie-topup-btn">${esc(str('S7.topup_button'))}</button></div>`;

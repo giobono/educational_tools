@@ -55,11 +55,18 @@ window.ARTIE_STRINGS = {
   S4: { text: '{pct}% of this month\'s allowance used · resets {reset_date}' },
   S5: { text: '{pct}% of this month\'s allowance used · resets {reset_date}. You\'re getting close to the limit.' },
   S6: { text: '{pct}% of this month\'s allowance used · resets {reset_date}. New requests pause when it reaches 100%.' },
-  // S7 — the stop: the project's allowance is used (402 allowance_exhausted, scope project)
+  // S7 — the stop: the project's allowance won't hold this task (402
+  // allowance_exhausted, scope project). The headline is CD's D3 line (CD
+  // close of 20 Nov 2026, D3; AD-sighted), with the app named by {app} (AD's
+  // brief to D2Dev of 1 Dec 2026, item 10, ruling 2.1.5). PENDING CD: the app's
+  // name in the headline. The body is D3's first sentence; D3's second, the
+  // "safe" sentence, is shown only when the stop kept finished work, where
+  // it is true (ruling 2.1.1).
   S7: {
-    heading:      'This month\'s allowance is used',
-    body:         'Your project has used its full allowance for this month. New requests are paused until {reset_date}. Everything you\'ve already finished is safe.', // [AD] — retention sentence struck, OD notice of 19 Nov (CD decided, AD sighted)
-    partial_link: 'Download a record of the task so far',                     // OD notice of 19 Nov: the download is the task record, not the coded documents
+    heading:      'There isn\'t enough allowance left in this project for this {app} task.',
+    body:         'Your allowance resets on {reset_date}.',
+    safe:         'Everything you\'ve already finished is safe.',               // [AD] D3; only when something was kept
+    partial_link: 'Download a record of the task so far',                     // OD notice of 19 Nov; only when a task kept something
     topup:        'Need more now? Add use to this project, from A$10.',      // CD, 26 Nov; shown only while top-ups are enabled
     topup_button: 'Add use',                                                  // opens S19
     team:         'Working with a team or an institution? Contact us.',
@@ -130,4 +137,4 @@ window.ARTIE_STRINGS = {
 };
 
 // The strings AD sights before they reach users (CD's note §3).
-window.ARTIE_STRINGS_AD_SIGHTING = ['S1.body', 'S7.body', 'S9.body'];
+window.ARTIE_STRINGS_AD_SIGHTING = ['S1.body', 'S7.heading', 'S7.safe', 'S9.body'];

@@ -19,19 +19,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=JetBrains+Mono:wght@400;500&amp;family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="/ebono_brand.css" rel="stylesheet"/>
 <link href="/edu_common.css" rel="stylesheet"/>
-<link href="trial.css?v=202611201130" rel="stylesheet"/>
+<link href="trial.css?v=202612011035" rel="stylesheet"/>
 <!-- The app flag and this app's config (apiBase, requireSignIn), as every app loads them. -->
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202611192000"></script>
+<script src="/edu_common.js?v=202612011035"></script>
 <script>window.enforceAppActive();</script>
 <!-- Sign-in without metering (OD's merge brief of 19 Nov 2026 §3): the shared
      sign-in and the Terms, with no banner and no stop. This is the one CR3
      page that signs people in. -->
 <script src="/apps/common/config.php"></script>
-<script src="/apps/common/metering_strings.js?v=202612010835"></script>
+<script src="/apps/common/metering_strings.js?v=202612011035"></script>
 <script src="/apps/common/signin.js?v=202611251530"></script>
-<script src="/apps/common/metering.js?v=202612010835"></script>
+<script src="/apps/common/metering.js?v=202612011035"></script>
 <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <script src="glossary.js?v=202611201000"></script>
 </head>
@@ -50,6 +50,11 @@
        of every page that shows a result from MARPOR or MFC-A, linking to the
        full statement. -->
   <div class="tr-rights-line" id="tr-rights" hidden></div>
+  <!-- AD's brief to D2Dev of 1 Dec 2026, items 9 and 12: every stop, and the
+       refusal of another person's run, is shown here and stays until the next
+       action, on whichever page the researcher is on. It was a toast that
+       went after six seconds, and a 3-second stop read as nothing at all. -->
+  <div class="tr-stop" id="tr-stop" role="alert" hidden></div>
 </header>
 <div id="artie-metering"></div>
 
@@ -106,6 +111,8 @@
 <section class="tr-page" id="p3" data-title="Check your matrix">
   <h2>Check your file</h2>
   <div class="tr-callout" id="p3-opening"></div>
+  <!-- AD's brief to D2Dev of 1 Dec 2026, item 8: below either minimum, said before the run. -->
+  <div id="p3-precheck"></div>
   <div id="p3-summary"></div>
   <div id="p3-marks"></div>
   <div id="p3-questions"></div>
@@ -211,7 +218,7 @@
 </footer>
 <div class="tr-toast" id="tr-toast" hidden></div>
 <div class="tr-pop" id="tr-pop" role="tooltip" hidden></div>
-<script src="trial.js?v=202611281520"></script>
+<script src="trial.js?v=202612011035"></script>
 <script>
   // requireSignIn false in this app's config runs the page with no sign-in
   // (the switch, §3). Otherwise the shared panel shows S1 when signed out and

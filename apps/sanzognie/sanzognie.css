@@ -347,3 +347,9 @@
     .corpus-upload-row { flex-direction: column; }
   }
 
+
+/* Documents not coded, with their reasons and one "Try again" (AD's brief to
+   D2Dev of 1 Dec 2026, §2.3): a decision for the researcher, not an error. */
+.sz-leftout { margin: 1rem 0 1.5rem; padding: 0.9rem 1.1rem; border: 1px solid var(--warning, #b7791f); border-radius: 4px; font-family: var(--font-display); }
+.sz-leftout ul { margin: 0.5rem 0 0.8rem 1.1rem; padding: 0; }
+.sz-leftout li { margin: 0.2rem 0; font-size: 0.9rem; }
