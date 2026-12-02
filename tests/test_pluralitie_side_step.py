@@ -137,8 +137,11 @@ def test_the_frame_card_uses_cds_headings_and_shows_the_tension_field(tmp_path):
     d = {"discussion": "DISC", "sets_apart": "APART", "pulls_against": "PULLS", "meets": "MEETS",
          "questions": ["Q?"], "cautions": ["C"]}
     t = _text(_page(tmp_path, _drafted(d), search="?session=pls_0123456789abcdef")["frames"])
+    # AD's brief to D2Dev of 2 Dec 2026, §5: "pulls against" is removed; a
+    # draft made before that day which holds it is not shown.
+    assert "pulls against" not in t.lower() and "PULLS" not in t
     for heading, body in (("The evidence, discussed (first draft)", "DISC"), ("What sets it apart", "APART"),
-                          ("Where it pulls against them", "PULLS"), ("Where it meets the other frames", "MEETS"),
+                          ("Where it meets the other frames", "MEETS"),
                           ("Questions to take to your documents", "Q?"),
                           ("What the evidence cannot support", "C")):
         assert f"{heading} {body}" in t, heading                                              # P20
@@ -237,7 +240,9 @@ def test_nothing_on_page_6_can_start_a_computation():
 def test_a_researchers_own_file_still_gets_the_ask_offer_on_page_6():
     js = _trial()
     assert "if (isUpload()) { renderAskForChecks(); return; }" in js
-    assert "Ask for the checks</a>" in js
+    # Since 2 Dec 2026 a button that sends through the server, not a mailto: link
+    # (AD's brief to D2Dev of that day, §2 row 4).
+    assert ">Ask for the checks</button>" in js
 
 
 def test_pluralitie_opens_a_sample_as_the_researchers_own_copy():

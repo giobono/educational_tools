@@ -23,7 +23,7 @@
   let nextOverride = null; // where Next goes after a run that made a new run (a variation)
 
   // --- page 3 wording: trial brief v1.1 §3.1, placed as given ---------------
-  const OPENING = 'Your file holds two kinds of information, and corres treats them differently. Concepts are what your documents say: the codes you applied. Your frames are built from these alone. Document details are facts about each document: who wrote it, when, what kind of document it is. They are never used to build the frames. Once the frames are found, they show who voices each frame, which is often the finding you’ll discuss in your article. Keeping the two apart matters: a label for the speaker treated as a concept can become a frame of its own. If your file has no document details, you’ll still get frames, but not who voices them.';
+  const OPENING = 'Your file holds two kinds of information, and CorRes treats them differently. Concepts are what your documents say: the codes you applied. Your frames are built from these alone. Document details are facts about each document: who wrote it, when, what kind of document it is. They are never used to build the frames. Once the frames are found, they show who voices each frame, which is often the finding you’ll discuss in your article. Keeping the two apart matters: a label for the speaker treated as a concept can become a frame of its own. If your file has no document details, you’ll still get frames, but not who voices them.';
   const FQ1 = 'Do you intend to firm up these results for publication?';
   // AD plain-language review of 12 Nov (p3.fq2, a claim, placed as written).
   const FQ2 = 'Later, we can show how strongly each frame is tied to a kind of document (its author, its date, its type). Each comparison takes some time, so choose the few most likely to matter; you can add others at any point. The ones you choose now are reported as planned; any added later as exploratory. That distinction protects you from the suggestion that a comparison was chosen because of what it showed.';
@@ -121,10 +121,19 @@
   // AD's brief to D2Dev of 1 Dec 2026, items 9 and 12: every stop shows its
   // plain line, and the refusal of another person's run its own, on the page
   // the researcher is on, until the next action. A toast went in six seconds.
-  function stopLine(text) {
+  // AD's brief to D2Dev of 2 Dec 2026, §2 row 3: a stop that points to the
+  // reviewer's report offers it, from the stop itself; the report is built
+  // for a run that stopped before its frames.
+  function stopLine(text, opts) {
     const box = $('#tr-stop');
     box.textContent = String(text || '').trim();
     box.hidden = !box.textContent;
+    if (!box.hidden && opts && opts.report && run && document.createElement) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tr-btn tr-stop-report'; b.textContent = "Download the reviewer's report";
+      b.onclick = downloadReviewer;
+      box.appendChild(document.createTextNode(' ')); box.appendChild(b);
+    }
     if (!box.hidden && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
   }
   function clearStop() { const box = $('#tr-stop'); box.textContent = ''; box.hidden = true; }
@@ -176,8 +185,7 @@
   // AD's note of 23 Nov 2026 §2: a researcher's own file, as against a sample
   // (a sample's run carries its test corpus).
   const isUpload = () => !!run && !run.corpus;
-  const SUPPORT_EMAIL = 'info@ebono.au';
-  function nextAllowed(id) {
+    function nextAllowed(id) {
     if (id === 'p2') return true;
     if (id === 'p3') return !!run;
     if (id === 'p4') return !!run && reached >= 4;
@@ -503,10 +511,11 @@
     // line that says the first view is still shown.
     if (done.state !== 'succeeded') {
       const er = done.error || {};
-      const plain = String(er.plain || 'The analysis stopped.').trim();
-      const lead = /first view is still shown/.test(plain) ? '' : "The run couldn't continue. ";
+      // AD's brief to D2Dev of 2 Dec 2026, §2 rows 1 and 2: the server's line
+      // names CorRes and says what follows, so the page adds no lead of its own.
+      const plain = String(er.plain || "CorRes couldn't continue.").trim();
       const details = /reviewer's report\.?$/.test(plain) ? '' : " Details are in the reviewer's report.";
-      stopLine(lead + plain + details); return;
+      stopLine(plain + details, { report: true }); return;
     }
     await refreshFrames();
     if (frames.defaults) renderDefaults();
@@ -556,13 +565,16 @@
     $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${nf}, with ${cnt(f.k, 'group')} being the number that held up best.${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
       <table class="tr-k"><tr><th>Number of groups</th>${f.by_k.map((r) => `<td>${r.k}</td>`).join('')}</tr><tr><th>How well it held up${tip('p5.chosen.table')}</th>${f.by_k.map((r) => `<td>${r.evaluated ? r.reproducibility.toFixed(3) : 'not tried'}</td>`).join('')}</tr></table>
       ${f.compositional ? `<p class="tr-small">Your values are shares of a whole, so some of the 'together' and 'apart' between concepts is forced by the arithmetic. Read the frames with that in mind. Who voices each frame is not affected.${tip('p5.compositional')}</p>` : ''}
-      <p class="tr-small"><a href="#" id="values-used">Settings used in this run (all provisional)</a></p>`;
+      <details class="tr-settings tr-small" id="values-used"><summary>Settings used in this run (all provisional)</summary><p id="values-used-text"></p></details>`;
     // Trial brief v1.2 §2.2 (F16): the counts come from the parameter record,
     // which the frames view carries as `settings`, not from this file.
     const pv = f.settings;
-    $('#values-used').onclick = (e) => { e.preventDefault(); toast(pv
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 5: the settings opened in a
+    // pop-up cut off at the window's edge, and went after six seconds. They
+    // now open in place, in the page's own width, at phone width too.
+    $('#values-used-text').textContent = (pv
       ? `${pv.permutations} shuffles for the chance line; ${pv.splits} splits; ${pv.kmeans_starts} starts per grouping; ${pv.signal_shuffles} shuffles per concept for the pattern test; concepts count when in ${pv.support_min_documents} or more documents and fewer than ${Math.round(pv.support_max_share * 100)}%; at least ${pv.minimum_documents} documents and ${pv.minimum_concepts} concepts; class cut-offs ${pv.cutoff_own}, ${pv.cutoff_pull} and ${pv.cutoff_concentration}. All provisional.`
-      : 'Every setting is in the settings record, in the download for your reviewer.'); };
+      : 'Every setting is in the settings record, in the download for your reviewer.');
     const w = f.where_you_stand;
     $('#p5-where').innerHTML = `<h3>Where you stand</h3>
       ${w.meets_reporting_minimum ? '' : `<p class="tr-small">Taken before the chance check: not yet enough to report from.${tip('p5.where.before')}</p>`}
@@ -582,13 +594,29 @@
   }
 
   // --- page 5: Ask for the checks (AD brief of 24 Nov 2026 §2) -------------------
-  // For a researcher's own file only. The request is recorded against the run
-  // as a note under its own page key, so the fleet lists requests from the
-  // runs' records; no engine change. Nothing is emailed at the click, so the
-  // page says the request is recorded, never sent. A second click on the same
-  // run records nothing new.
-  const ASK_KEY = 'checks_request';
-  const asked = () => ((run && run.notes) || []).some((n) => n.page === ASK_KEY);
+  // For a researcher's own file only. AD's brief to D2Dev of 2 Dec 2026, §2
+  // row 4 and §3.4: the request is sent to info@ebono.au by the server, with
+  // the run's name, the account's email and the date, and recorded in the
+  // run. The page confirms only a request the server says it sent; if it
+  // couldn't be sent, the page says so. Until 2 Dec page 6 opened a mailto:
+  // link (a blank page without a mail program) and page 5 only noted it.
+  const asked = () => ((run && run.check_requests) || []).some((r) => r.sent);
+  async function sendCheckRequest() {
+    const out = await call('POST', `/runs/${run.run_id}/checks/request`);
+    run = await call('GET', `/runs/${run.run_id}`);
+    return out;
+  }
+  function askButton(box, id) {
+    box.insertAdjacentHTML('beforeend', `<button class="tr-btn tr-primary" id="${id}">Ask for the checks</button>`);
+    const btn = $('#' + id);
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const out = await sendCheckRequest();
+        askedSentence(box, out.email || await signedInEmail());
+      } catch (e) { btn.disabled = false; fail(e); }
+    };
+  }
   // The sign-in email, from the platform's account route; null if the page
   // cannot read it, and the sentence then names no address.
   async function signedInEmail() {
@@ -601,29 +629,17 @@
       return (j && j.person && j.person.email) || null;
     } catch (e) { return null; }
   }
+  // §4's draft, PENDING CD.
   function askedSentence(box, email) {
-    box.innerHTML = `<p class="tr-asked">Your request is recorded. We'll run the checks for this file and email the results to ${email ? esc(email) : 'the email you signed in with'}.</p>`;
+    box.innerHTML = `<p class="tr-asked">Your request has been sent. We'll email the results to ${email ? esc(email) : 'the email you signed in with'}, with the records your reviewer will want.</p>`;
   }
   async function renderAskP5() {
     const box = $('#p5-ask'); if (!box) return;
     if (!isUpload()) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     if (asked()) { askedSentence(box, await signedInEmail()); return; }
-    box.innerHTML = '<button class="tr-btn tr-primary" id="p5-ask-btn">Ask for the checks</button>';
-    const btn = $('#p5-ask-btn');
-    btn.onclick = async () => {
-      btn.disabled = true;
-      try {
-        const email = await signedInEmail();
-        run = await call('GET', `/runs/${run.run_id}`);
-        if (!asked()) {
-          await call('POST', `/runs/${run.run_id}/notes`, { page: ASK_KEY,
-            text: `Checks requested for run ${run.run_id} (${run.corpus_id || 'uploaded file'}) by ${email || 'the signed-in person; the page could not read the email'}.` });
-          run = await call('GET', `/runs/${run.run_id}`);
-        }
-        askedSentence(box, email);
-      } catch (e) { btn.disabled = false; fail(e); }
-    };
+    box.innerHTML = '';
+    askButton(box, 'p5-ask-btn');
   }
 
   // --- page 6 ---------------------------------------------------------------------
@@ -662,11 +678,14 @@
   function renderAskForChecks() {
     $('#p6-review').hidden = true; $('#p6-items').hidden = true; $('#p6-items').innerHTML = '';
     $('#p6-variations').innerHTML = ''; $('#p6-bridging').innerHTML = '';
-    const subject = encodeURIComponent(`CorRes checks for run ${run.run_id}`);
+    // §2 row 6: no duration (Annexe v2.2 §4.6); §3.4: the offer, with no time promise.
     const box = $('#p6-ask');
-    box.innerHTML = `<p>The checks that test your frames, against chance, under other settings and with a second grouping method, can take from an hour to a day to run on a corpus this size. Ask, and we'll run them for you and email you the results, with the records your reviewer will want.</p>
-      <a class="tr-btn tr-primary" href="mailto:${SUPPORT_EMAIL}?subject=${subject}">Ask for the checks</a>`;
     box.hidden = false;
+    if (asked()) { signedInEmail().then((em) => askedSentence(box, em)); }
+    else {
+      box.innerHTML = "<p>The checks test your frames against chance, under other settings and with a second grouping method. Ask, and we'll run them for you and email you the results, with the records your reviewer will want.</p>";
+      askButton(box, 'p6-ask-btn');
+    }
     $('#p6-notin').innerHTML = frames.not_in_trial.map((x) => `<li>${esc(x)}: not in this version</li>`).join('');
   }
   // Page 6: settings the researcher can change after the first stop (AD note of 16 Nov §1.2).
@@ -735,6 +754,14 @@
   // page does, and hand the browser the response. A plain link or a new window
   // carries no token, so the engine answered `unauthenticated` to a signed-in
   // researcher at step 7 (AD handoff to OD of 20 Nov §3; OD brief of 21 Nov §1).
+  async function downloadReviewer() {
+    try {
+      const r = await fetchExport(`/runs/${run.run_id}/export/reviewer`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}.zip`); a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { fail(err); }
+  }
   async function fetchExport(path) {
     const headers = { 'X-Request-Id': crypto.randomUUID() };
     if (SIGN_IN && typeof window.getToken === 'function') {
@@ -765,15 +792,7 @@
         if (w) w.location = url; else window.location = url;
       } catch (err) { if (w) w.close(); fail(err); }
     };
-    reviewer.onclick = async (e) => {
-      e.preventDefault();
-      try {
-        const r = await fetchExport(`/runs/${run.run_id}/export/reviewer`);
-        const url = URL.createObjectURL(await r.blob());
-        const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}.zip`); a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } catch (err) { fail(err); }
-    };
+    reviewer.onclick = (e) => { e.preventDefault(); downloadReviewer(); };
     $('#p7-limit').innerHTML = frames && !frames.where_you_stand.meets_reporting_minimum
       ? `<p class="tr-tier">A report taken now is marked interim, because the chance check hasn't run.${tip('p7.limit')}</p>` : '';
   }

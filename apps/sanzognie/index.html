@@ -17,9 +17,9 @@
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612011035"></script>
+  <script src="/apps/common/metering_strings.js?v=202612021900"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
-  <script src="/apps/common/metering.js?v=202612011035"></script>
+  <script src="/apps/common/metering.js?v=202612021900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'sanzognie' }));</script>
   <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
@@ -157,9 +157,7 @@
 <tbody id="dtm-tbody"></tbody>
 </table>
 </div>
-<div style="margin-top:0.75rem;font-family:var(--font-display);font-style:italic;font-size:0.78rem;color:var(--ink-light);">
-      Cells highlighted in amber indicate low-confidence scores flagged by the LLM. Proceed to Phase 3.2 for threshold setting and binarisation.
-    </div>
+<div id="dtm-caption" style="margin-top:0.75rem;font-family:var(--font-display);font-style:italic;font-size:0.78rem;color:var(--ink-light);"></div>
 </div>
 </div>
 <script>
@@ -292,16 +290,19 @@ async function loadTypology(file) {
     const text = await file.text();
     typology = parseTypologyCSV(text);
     if (!typology.length) throw new Error('No concepts found');
+    // AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (PENDING CD).
+    typologyUnmerged = isUnmerged(text) ? typology.length : null;
     typologyZone.classList.add('loaded');
     typologyZone.querySelector('.upload-icon').textContent = '✓';
     typologyZone.querySelector('.upload-text').textContent = `${file.name}`;
-    document.getElementById('typology-count').textContent = `${typology.length} concepts loaded`;
+    document.getElementById('typology-count').textContent = `${typology.length} concepts loaded`
+      + (typologyUnmerged ? `. ${unmergedLine(typologyUnmerged)}` : '');
 
     if (!typologyZone.querySelector('.upload-clear')) {
       const cb = document.createElement('button');
       cb.className = 'upload-clear'; cb.textContent = '✕';
       cb.addEventListener('click', e => {
-        e.stopPropagation(); typology = [];
+        e.stopPropagation(); typology = []; typologyUnmerged = null;
         typologyZone.classList.remove('loaded');
         typologyZone.querySelector('.upload-icon').textContent = '📋';
         typologyZone.querySelector('.upload-text').innerHTML = '<strong>Drop CSV here</strong> or click to browse';
@@ -314,6 +315,15 @@ async function loadTypology(file) {
     checkReady();
   } catch (err) { showError('Could not load typology: ' + err.message); }
 }
+
+// A typology that is still gioianie's candidate list, taken forward without
+// the merge step, says so in its header (gioianie Phase 1 writes it). The
+// fact goes on with the matrix, in its header too (§3.3).
+let typologyUnmerged = null;
+function isUnmerged(text) {
+  return /^# (Unmerged: gioianie's candidate list|CORRELATING RESONANCE — PHASE 1 CANDIDATE TERM LIST)/m.test(text);
+}
+function unmergedLine(n) { return `You've skipped consolidation, so this typology goes forward unmerged, with ${n} concepts.`; }
 
 function parseTypologyCSV(text) {
   const concepts = [];
@@ -464,6 +474,7 @@ function szLine(code, docId) { return (SZ_LINES[code] || SZ_LINES.coding_upstrea
 // "Try again" sends them back as existing_dtm and codes only the documents
 // left out; and what the last run left out.
 let lastRun = null;
+const SZ_PARTIAL_LABEL = 'Download the coded documents so far (CSV)';
 
 // ── Main run ──────────────────────────────────────────────────────────
 document.getElementById('run-btn').addEventListener('click', () => runCoding());
@@ -742,6 +753,21 @@ function updateCodingProgressFromTask(progress, pendingDocs) {
 }
 
 
+// AD's brief to D2Dev of 2 Dec 2026, §2 row 11 and §4 (PENDING CD): the
+// caption claims only what sanzognie does, gives the share of marked cells,
+// and names the next step's app. It was "Cells highlighted in amber indicate
+// low-confidence scores flagged by the LLM. Proceed to Phase 3.2 …". The
+// marked cells also read [?] in the table, so the mark isn't colour alone.
+function markedCaption(rows, concepts) {
+  const coded = rows.filter(r => !r.error);
+  const total = coded.length * concepts.length;
+  const n = coded.reduce((k, r) => k + (r.lowConf || []).length, 0);
+  if (!total) return '';
+  if (!n) return `None of the ${total} cells is marked [?]. Take this file to CorRes.`;
+  const share = Math.round(1000 * n / total) / 10;
+  return `${n} of ${total} cells (${share}%) are marked [?]: sanzognie gave them a low-confidence score. Take this file to CorRes, where you'll correct or accept each marked cell.`;
+}
+
 // ── DTM export ────────────────────────────────────────────────────────
 function exportDTM(rows, concepts, mode, isCheckpoint = false, info = {}) {
   const isRating = mode === 'rating';
@@ -756,12 +782,11 @@ function exportDTM(rows, concepts, mode, isCheckpoint = false, info = {}) {
     // PENDING CD: the three lines below are D2Dev's (AD's brief of 1 Dec 2026, items 6 and §2.3.4).
     ...(info.partial ? [`# Partial: the run stopped before every document was coded, because ${info.partial}.`] : []),
     ...leftOut.map(x => `# Left out: ${szName(x.doc_id)} (${SZ_REASONS[x.code] || SZ_REASONS.coding_upstream_error})`),
+    ...(typologyUnmerged ? [`# Unmerged typology: ${unmergedLine(typologyUnmerged)}`] : []),
     ...((info.notReached || []).length ? [`# Not coded: ${info.notReached.length} document${info.notReached.length === 1 ? '' : 's'} (${SZ_REASONS.not_reached})`] : []),
     `# Coding mode: ${isRating ? 'Rating (0-3)' : 'Frequency count'}`,
     `# ${isRating ? 'Scale: 0=Absent, 1=Mentioned, 2=Important, 3=Central' : 'Values are paragraph-level mention counts'}`,
-    `# Cells marked [?] indicate low-confidence scores flagged by the LLM`,
-    `#`,
-    `# Proceed to Phase 3.2 to set thresholds and binarise this matrix.`,
+    ...(markedCaption(rows, concepts) ? [`# ${markedCaption(rows, concepts)}`] : []),
     `#`
   ];
 
@@ -845,8 +870,8 @@ function renderDTMPreview(rows, concepts, mode, info = {}) {
       const td   = document.createElement('td');
       const val  = r.scores?.[c.term] ?? 0;
       const isLC = (r.lowConf || []).includes(c.term);
-      td.textContent = val || '·';
-      if (isLC) td.classList.add('low-conf-cell');
+      td.textContent = (val || '·') + (isLC ? ' [?]' : '');
+      if (isLC) { td.classList.add('low-conf-cell'); td.title = 'Marked [?]: a low-confidence score'; }
       if (isRating) {
         if (val === 0) td.classList.add('score-0');
         else if (val === 1) td.classList.add('score-1');
@@ -868,9 +893,16 @@ function renderDTMPreview(rows, concepts, mode, info = {}) {
     tbody.appendChild(tr);
   }
 
+  document.getElementById('dtm-caption').textContent = markedCaption(rows, concepts);
+
   // Wire export buttons
   document.getElementById('export-full-btn').onclick = () => exportDTM(rows, concepts, mode, false, info);
-  document.getElementById('export-full-btn').textContent = info.partial ? '↓ Download the coded documents so far (CSV)' : '↓ Export full DTM';
+  document.getElementById('export-full-btn').textContent = info.partial ? '↓ ' + SZ_PARTIAL_LABEL : '↓ Export full DTM';
+  // §2 row 10: S7's link, on a stop that kept rows, is this button in the
+  // page's own words, and gives the same CSV.
+  if (info.partial && window.ArtieMetering && window.ArtieMetering.setPartial) {
+    window.ArtieMetering.setPartial(SZ_PARTIAL_LABEL, () => exportDTM(rows, concepts, mode, false, info));
+  }
   document.getElementById('export-json-btn').onclick = () =>
     download(`CR_Phase3_DTM_${today()}.json`, JSON.stringify({ mode, concepts: concepts.map(c=>c.term), rows }, null, 2), 'application/json');
 
