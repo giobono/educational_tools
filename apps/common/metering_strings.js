@@ -75,7 +75,8 @@ window.ARTIE_STRINGS = {
   },
   // S8 — the stop: the member's share is used (402 allowance_exhausted, scope member)
   S8: {
-    heading: 'You\'ve reached your share of this project',
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    heading: 'You\'ve reached your share of this project, so this {app} task can\'t go on.',
     body:    'This project still has allowance this month, but the share set for you has been used. Ask the project\'s owner to raise your share, or continue after {reset_date}.',
   },
   // S9 — the capacity message (503 service_at_capacity)
@@ -122,7 +123,8 @@ window.ARTIE_STRINGS = {
   // S21 — a task ended by a server restart (code interrupted_by_restart; OD's
   // restart-sweep brief of 25 Nov 2026, §3.4). CD, given by Geoff in chat as
   // CD's human half, 26 Nov 2026.
-  S21: { text: 'Changes to background processes require you to retry. We apologise for the inconvenience.' },
+  // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+  S21: { text: '{app} stopped. Changes to background processes require you to retry. We apologise for the inconvenience.' },
   // S22 — a free project's typology is over the concept limit (402
   // free_concept_limit from sanzognie; shown by gioianie after Phase 1).
   // AD's draft, brief to D2Dev of 2 Dec 2026 §4 (PENDING CD); it replaces

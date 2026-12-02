@@ -38,7 +38,8 @@
     // sentence, never "API error 403".
     if (err && err.detail && err.detail.message) err.message = err.detail.message;
     if (err && err.code === 'not_your_run') { showError(err.message); return; }
-    showError(err && err.code ? `That didn't finish: ${err.message}`
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    showError(err && err.code ? `That pluralitie task didn't finish: ${err.message}`
       : "We can't reach the service right now. Please try again in a few minutes.");
   }
 

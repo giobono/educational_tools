@@ -252,3 +252,23 @@ def test_the_30_concept_message_and_the_banners_pause_sentence(tmp_path):
     t = _text(r["panel"]).replace("&#39;", "'")
     assert ("sanzognie's free limit is 30 concepts; your typology has 41. Merge or remove concepts to come "
             "within it, or top up your allowance to code with all 41.") in t
+
+
+# ---- §2 row 2: every stop line names its app ----------------------------------------
+
+def test_every_stop_line_on_the_pages_names_its_app(tmp_path):
+    s = STRINGS.read_text(encoding="utf-8")
+    assert "heading: 'You\\'ve reached your share of this project, so this {app} task can\\'t go on.'," in s   # S8
+    assert "S21: { text: '{app} stopped. Changes to background processes" in s
+    assert "{app}" in s[s.index("  S7: {"):s.index("  S8: {")] and "{app}" in s[s.index("  S22:"):]
+    assert "`That pluralitie task didn't finish: ${err.message}`" in PL
+    assert "showError(`gioianie stopped during Phase 1: ${err.message}`)" in GI
+    assert "showError(`gioianie stopped during the saturation check: ${err.message}`)" in GI2
+    assert "showError(`sanzognie stopped while coding: ${err.message}`)" in SZ
+    for src in (PL, GI, GI2, SZ):
+        assert "That didn't finish:" not in src and "Error during" not in src
+    # S8 and S21 as shown, filled with the app.
+    r = _page(tmp_path, "gioianie", then="window.ArtieMetering.handled({ code: 'allowance_exhausted', scope: 'member', task: null });")
+    assert "so this gioianie task can't go on." in _text(r["panel"]).replace("&#39;", "'")
+    r = _page(tmp_path, "pluralitie", then="window.ArtieMetering.handled({ code: 'interrupted_by_restart', task: null });")
+    assert "pluralitie stopped. Changes to background processes" in _text(r["panel"])

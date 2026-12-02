@@ -646,7 +646,8 @@ async function runCoding(opts = {}) {
         renderLeftOut(kept.left_out || []);
       }
     }
-    if (!window.ArtieMetering.handled(err)) showError(`Error during document coding: ${err.message}`);
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    if (!window.ArtieMetering.handled(err)) showError(`sanzognie stopped while coding: ${err.message}`);
   }
 }
 
