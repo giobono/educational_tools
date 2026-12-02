@@ -52,11 +52,16 @@ window.ARTIE_STRINGS = {
     body:    'We\'ve updated our Terms of Service and Privacy Policy to version {terms_version}. Please read and accept them to keep using the tools.',
   },
   // S4–S6 — the banner: normal, at 80%, at 95%
-  S4: { text: '{pct}% of this month\'s allowance used · resets {reset_date}' },
-  S5: { text: '{pct}% of this month\'s allowance used · resets {reset_date}. You\'re getting close to the limit.' },
+  // AD's brief to D2Dev of 3 Dec 2026, §2 row 5 (PENDING CD): the banner names its app.
+  S4: { text: '{app}: {pct}% of this month\'s allowance used · resets {reset_date}' },
+  S5: { text: '{app}: {pct}% of this month\'s allowance used · resets {reset_date}. You\'re getting close to the limit.' },
   // AD's brief to D2Dev of 2 Dec 2026, §4 (PENDING CD): the old ending, "New
   // requests pause when it reaches 100%", isn't what happens.
-  S6: { text: '{pct}% of this month\'s allowance used · resets {reset_date}. At 100%, new tasks don\'t start. A task already running stops, and keeps what it has finished.' },
+  // Row 5: the running-task sentence is true only where an app charges as it
+  // goes (sanzognie, gioianie); where a task's cost is held before it starts
+  // (pluralitie, CorRes), the banner says only that new tasks don't start.
+  S6: { text: '{app}: {pct}% of this month\'s allowance used · resets {reset_date}. At 100%, new tasks don\'t start. A task already running stops, and keeps what it has finished.' },
+  S6_held: { text: '{app}: {pct}% of this month\'s allowance used · resets {reset_date}. At 100%, new tasks don\'t start.' },
   // S7 — the stop: the project's allowance won't hold this task (402
   // allowance_exhausted, scope project). The headline is CD's D3 line (CD
   // close of 20 Nov 2026, D3; AD-sighted), with the app named by {app} (AD's
@@ -130,6 +135,10 @@ window.ARTIE_STRINGS = {
   // AD's draft, brief to D2Dev of 2 Dec 2026 §4 (PENDING CD); it replaces
   // Geoff's wording of 1 Dec. {nn} is the typology's number of concepts,
   // {limit} the server's limit, {app} the app showing it.
+  // S23 — gioianie's notice after Phase 1 (AD's brief to D2Dev of 3 Dec 2026,
+  // §2 row 7, AD's draft, PENDING CD): it describes the next step without
+  // speaking for another app. {limit} is the server's limit.
+  S23: { text: 'Your typology has {nn} concepts. Coding is free for up to {limit}; above that, you\'ll need to top up.' },
   S22: { text: '{app}\'s free limit is {limit} concepts; your typology has {nn}. Merge or remove concepts to come within it, or top up your allowance to code with all {nn}.' },
 
   // Text CD has not written. Marked so a reader sees it is not copy.

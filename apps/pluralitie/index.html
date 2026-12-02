@@ -34,14 +34,14 @@
 <!-- Sign-in, the Terms, the allowance banner and the stop, as on sanzognie:
      the same metered route, the same single callback. The strings are CD's. -->
 <script src="/apps/common/config.php"></script>
-<script src="/apps/common/metering_strings.js?v=202612021900"></script>
+<script src="/apps/common/metering_strings.js?v=202612031100"></script>
 <script src="/apps/common/signin.js?v=202611251530"></script>
-<script src="/apps/common/metering.js?v=202612021900"></script>
+<script src="/apps/common/metering.js?v=202612031100"></script>
 <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'pluralitie' }));</script>
 <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
 <link href="/edu_common.css?v=202608231842" rel="stylesheet"/>
-<link href="pluralitie.css?v=202612021900" rel="stylesheet"/></head>
+<link href="pluralitie.css?v=202612031100" rel="stylesheet"/></head>
 <body>
 <div id="edu-header" class="cr-nav"></div>
 <div id="artie-metering"></div>
@@ -49,7 +49,8 @@
 <section class="cr-front-hero">
 <p class="cr-front-eyebrow">Correlating Resonance · pluralitie</p>
 <h1 class="cr-front-title">Define and discuss the frames</h1>
-<p class="cr-front-standfirst">CorRes found the frames in your corpus. Here you work out what sets each one apart, and where they pull against each other. See what the documents show, read a drafted definition, and refine it in conversation until it says what you found.</p>
+<!-- P1: the old "pulls against" clause became "where frames meet" (AD's briefs of 2 and 3 Dec 2026). PENDING CD. -->
+<p class="cr-front-standfirst">CorRes found the frames in your corpus. Here you work out what sets each one apart, and where frames meet. See what the documents show, read a drafted definition, and refine it in conversation until it says what you found.</p>
 </section>
 
 <div class="workspace">
@@ -108,6 +109,7 @@
 </div>
 <div class="step-card-body">
 <p class="pl-lede">Take each frame in turn. Read the documents it suggests, then say what you found: agree, disagree, or ask. Where the conversation gives reason to change a definition, a revision is proposed and you decide. You can also rewrite any definition yourself.</p>
+<p class="pl-checked" id="pl-checked"></p>
 <div id="pl-frames"></div>
 </div>
 </div>
@@ -135,6 +137,6 @@
 </div>
 
 <div id="edu-footer"></div>
-<script src="pluralitie.js?v=202612021900"></script>
+<script src="pluralitie.js?v=202612031100"></script>
 </body>
 </html>
