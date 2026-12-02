@@ -261,12 +261,15 @@
     if (has && (p.used_pct || 0) >= 100) return 'S20';
     return null;
   }
+  // Row 5 of AD's brief of 3 Dec 2026: the apps whose running task is
+  // charged call by call, so that it stops at 100% keeping what it finished.
+  const CHARGES_AS_IT_GOES = { sanzognie: true, gioianie: true };
   function bannerText(p) {
     const kind = bannerKind(p);
     if (kind === 'S20') return fmt(str('S20.text'), bought(p));
     if ((cfg().allowanceDisplay || 'percent') === 'ebonis') return fmt(str('UNFILLED.S4_ebonis'), vars(p));
-    const key = p.warning >= 95 ? 'S6' : p.warning >= 80 ? 'S5' : 'S4';
-    return fmt(str(key + '.text'), vars(p));
+    const key = p.warning >= 95 ? (CHARGES_AS_IT_GOES[state.appId] ? 'S6' : 'S6_held') : p.warning >= 80 ? 'S5' : 'S4';
+    return fmt(str(key + '.text'), Object.assign({}, vars(p), { app: appName() }));
   }
   function renderBanner() {
     const el = $('artie-banner');
@@ -528,7 +531,14 @@
     const p = currentProject();
     const limit = p ? p.free_concept_limit : null;
     if (typeof limit !== 'number' || !(n > limit)) return false;
-    conceptLimit(n, limit);
+    // Row 7 of AD's brief of 3 Dec 2026: gioianie's own words (S23), not
+    // sanzognie's limit stated inside gioianie.
+    let html = `<p class="cr-gate-body">${withLinks(fmt(str('S23.text'), { nn: n, limit: limit }))}</p>`;
+    if (topupsOn()) html += `<div class="artie-topup">
+      <button type="button" class="cr-gate-action" id="artie-topup-btn">${esc(str('S7.topup_button'))}</button></div>`;
+    showPanel('concept_limit', html);
+    const add = topupsOn() ? $('artie-topup-btn') : null;
+    if (add) add.onclick = () => openBuy();
     return true;
   }
 

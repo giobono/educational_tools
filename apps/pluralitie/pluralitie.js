@@ -112,14 +112,55 @@
   // concept", in those words. A session opened before 30 Nov holds the old
   // count, which counted something else, under its old name.
   // PENDING CD: the words around AD's are D2Dev's.
+  // AD's brief to D2Dev of 3 Dec 2026, §2 row 8 (PENDING CD): every heading
+  // carries both names once, "Frame A (F1): {name}", and text names a frame by
+  // its letter. The letters follow the sorted ids, as CorRes gives them.
+  function letters() {
+    const ids = session.evidence.frames.map(f => f.id).sort();
+    return Object.fromEntries(ids.map((id, i) => [id, `Frame ${'ABCDEFGHIJKLMNOP'[i]}`]));
+  }
+  function letterOf(name) {
+    const L = letters();
+    const f = session.evidence.frames.find(g => g.name === name);
+    return f ? L[f.id] : name;
+  }
+  function heading(f, name) {
+    const L = letters()[f.id];
+    return `${L} (${f.id})${name && name !== L ? `: ${name}` : ''}`;
+  }
+
+  // §4 (PENDING CD): the check's flags, beside the draft the researcher
+  // accepts or rewrites. Nothing has been corrected.
+  const FIELD_PLAIN = { name: 'the name', definition: 'the definition', discussion: 'the discussion',
+    sets_apart: 'what sets it apart', meets: 'where it meets the other frames', questions: 'the questions',
+    cautions: 'what the evidence cannot support' };
+  const points = n => `${n} point${n === 1 ? '' : 's'} flagged`;
+  function checkBox(fid) {
+    const flags = ((session.flags || {})[fid]) || [];
+    const items = flags.map(fl => `<li><strong>${esc(fl.rule_plain)}</strong>, in ${esc(FIELD_PLAIN[fl.field] || fl.field)}: ${esc(fl.why)} <q>${esc(fl.quote)}</q></li>`).join('');
+    return `<div class="pl-check${flags.length ? ' pl-check-flagged' : ''}" id="check-${esc(fid)}">
+      <strong>The check on the model's draft: ${flags.length ? points(flags.length) : 'no points flagged'}</strong>
+      ${items ? `<ul>${items}</ul>` : ''}
+      <p class="pl-aside">pluralitie checked the model's draft against CorRes's figures before showing it. Nothing has been corrected: read these points before you accept the definition or rewrite it.</p>
+    </div>`;
+  }
+
   const memberDocs = f => (f.documents_with_a_member_concept !== undefined
     ? f.documents_with_a_member_concept : f.documents_carrying);
   const noOther = f => (f.documents_with_no_member_concept_of_another_frame !== undefined
     ? f.documents_with_no_member_concept_of_another_frame : f.documents_carrying_only_this_frame);
 
+  // AD's brief to D2Dev of 3 Dec 2026, §2 row 6: every pluralitie page that
+  // follows CorRes offers Back to CorRes, landing on page 6 of this run.
+  function backHref() {
+    const src = session && session.source;
+    return src && src.kind === 'corres_run'
+      ? `/apps/corres/?run=${encodeURIComponent(src.run_id)}&step=p6` : '/apps/corres/';
+  }
+
   function recap() {
     const ev = session.evidence, src = session.source;
-    const frames = ev.frames.map(f => `<li><strong>${esc(f.name)}</strong> — ${f.members.length} concept${f.members.length === 1 ? '' : 's'}${f.documents_with_a_member_concept !== undefined ? `, ${memberDocs(f)} documents with at least one member concept` : ''}</li>`).join('');
+    const frames = ev.frames.map(f => `<li><strong>${esc(heading(f, f.name))}</strong> — ${f.members.length} concept${f.members.length === 1 ? '' : 's'}${f.documents_with_a_member_concept !== undefined ? `, ${memberDocs(f)} documents with at least one member concept` : ''}</li>`).join('');
     const checks = (ev.checks_done || []).length
       ? `Checks already run in CorRes: ${ev.checks_done.map(c => esc(c.replace(/_/g, ' '))).join(', ')}.`
       : "The reviewer's checks have not yet been run in CorRes on this analysis, so these frames are provisional.";
@@ -136,12 +177,13 @@
       </div>
       <ul class="pl-recap-frames">${frames}</ul>
       <p class="pl-aside">${checks} The frames, their concepts and each concept's place are CorRes's findings. Nothing here changes them.
-        <a href="/apps/pluralitie/">Open a different analysis</a></p>`;
+        <a href="/apps/pluralitie/">Open a different analysis</a></p>
+      <p class="pl-back-top"><a href="${esc(backHref())}">← Back to CorRes</a></p>`;
   }
 
   function chips(members) {
     return members.map(m => `<span class="pl-chip ${m.class === 'distinguishing' ? 'pl-chip-cert' : 'pl-chip-uncert'}"
-      title="${esc(CLASS_LABEL[m.class] || m.class)}${m.towards ? `, towards ${esc(m.towards)}` : ''} · in ${m.documents} documents">
+      title="${esc(CLASS_LABEL[m.class] || m.class)}${m.towards ? `, towards ${esc(letterOf(m.towards))}` : ''} · in ${m.documents} documents">
       ${esc(m.concept)}<span class="pl-chip-meta">${pct(m.share_of_corpus)}</span></span>`).join('');
   }
 
@@ -158,15 +200,15 @@
       const both = o.documents_with_members_of_both !== undefined ? o.documents_with_members_of_both : o.documents_carrying_both;
       // AD's brief to D2Dev of 2 Dec 2026, §3.2 (PENDING CD): the overlap as a
       // count, with no share and nothing drawn from it.
-      return `<li><span class="pl-doc-id">with ${esc(o.frame)}</span><span class="pl-doc-score">${both} documents have member concepts of both</span></li>`;
+      return `<li><span class="pl-doc-id">with ${esc(letterOf(o.frame))}</span><span class="pl-doc-score">${both} documents have member concepts of both</span></li>`;
     }).join('');
     // §3.2: CorRes's bridging candidates for the frame, or none.
     const bc = f.bridging_candidates;
-    const bridging = bc === undefined ? '' : `<li><span class="pl-doc-id">bridging candidates</span><span class="pl-doc-score">${bc.length ? bc.map(b => `${esc(b.concept)} (in ${esc(b.in)}, towards ${esc(b.towards)})`).join('; ') : 'none'}</span></li>`;
+    const bridging = bc === undefined ? '' : `<li><span class="pl-doc-id">bridging candidates</span><span class="pl-doc-score">${bc.length ? bc.map(b => `${esc(b.concept)} (in ${esc(letterOf(b.in))}, towards ${esc(letterOf(b.towards))})`).join('; ') : 'none'}</span></li>`;
     const docs = f.typical_documents.map(t =>
       `<li><span class="pl-doc-id">${esc(t.label || t.document)}</span><span class="pl-doc-score">${t.carries.length} of ${t.of_members} concepts${t.also_carries_from_other_frames.length ? ` · also ${t.also_carries_from_other_frames.length} from other frames` : ' · none from other frames'}</span></li>`).join('');
     return `<div class="pl-frame">
-      <div class="pl-frame-head"><span class="pl-frame-num">${esc(f.id)}</span><h3 class="pl-frame-name">${esc(f.name)}</h3></div>
+      <div class="pl-frame-head"><h3 class="pl-frame-name">${esc(heading(f, f.name))}</h3></div>
       ${f.tier ? `<p class="pl-frame-tier">Tier in CorRes: ${esc(f.tier)}</p>` : ''}
       <p class="pl-frame-desc">${f.documents_with_a_member_concept !== undefined
         ? `${memberDocs(f)} documents with at least one member concept, ${pct(f.share_of_corpus)} of the corpus; ${noOther(f)} of them have no member concept of another frame.`
@@ -200,9 +242,10 @@
     const earlier = fr.accepted.length ? `<details class="pl-earlier"><summary>${fr.accepted.length} earlier definition${fr.accepted.length === 1 ? '' : 's'}</summary>
       ${fr.accepted.map(a => `<p><strong>${esc(a.name)}</strong>. ${esc(a.definition)} <span class="pl-aside">(${esc(SET_BY[a.by] || a.by)})</span></p>`).join('')}</details>` : '';
     return `<div class="pl-frame" id="frame-${esc(f.id)}">
-      <div class="pl-frame-head"><span class="pl-frame-num">${esc(f.id)}</span><h3 class="pl-frame-name">${esc(d.name || f.name)}</h3>
+      <div class="pl-frame-head"><h3 class="pl-frame-name">${esc(heading(f, d.name || draft.name || f.name))}</h3>
         <span class="pl-by">${esc(SET_BY[d.by] || d.by || '')}</span></div>
       <p class="pl-definition">${esc(d.definition || '')}</p>
+      ${Object.keys(draft).length ? `<p class="pl-check-note"><a href="#check-${esc(f.id)}">${((session.flags || {})[f.id] || []).length ? `The check flagged ${points(((session.flags || {})[f.id] || []).length).replace(' flagged', '')} in the model's draft` : "The check flagged nothing in the model's draft"}</a>, listed below it.</p>` : ''}
       ${earlier}
       <details class="pl-edit"><summary>Rewrite this definition yourself</summary>
         <input class="pl-input pl-edit-name" data-frame="${esc(f.id)}" maxlength="80" type="text" value="${esc(d.name || f.name)}"/>
@@ -214,6 +257,7 @@
       ${draft.meets ? `<div class="pl-frame-sub">Where it meets the other frames</div><p class="pl-frame-desc">${esc(draft.meets)}</p>` : ''}
       ${(draft.questions || []).length ? `<div class="pl-frame-sub">Questions to take to your documents</div>${list(draft.questions, 'pl-questions')}` : ''}
       ${(draft.cautions || []).length ? `<div class="pl-warn"><strong>What the evidence cannot support</strong>${list(draft.cautions, 'pl-cautions')}</div>` : ''}
+      ${Object.keys(draft).length ? checkBox(f.id) : ''}
       <div class="pl-frame-sub">Conversation</div>
       <div class="pl-convo">${turns || '<p class="pl-aside">Nothing said yet. Tell pluralitie what you found when you read the documents, or ask why it defined the frame this way.</p>'}</div>
       <div class="pl-say">
@@ -241,14 +285,14 @@
     $('card-frames').style.display = drafted ? '' : 'none';
     $('card-export').style.display = drafted ? '' : 'none';
     if (drafted) { $('pl-frames').innerHTML = ev.frames.map(frameCard).join(''); wire(); }
+    // §4: AD's sentence, with the count, over the drafts.
+    $('pl-checked').textContent = session.checked_line || '';
     // P10, the route back (AD's dispatch of 27 Nov 2026 §1 item 1.2): to this
     // run in CorRes, at the reviewer's checklist. Only a researcher's own run
     // is opened there by its reference; since amendment 1 that includes a
     // sample, which opens here as the researcher's own copy. A session still
     // on the shared stored run (opened before then) goes to CorRes's front.
-    const src = session.source;
-    $('pl-back-link').href = src.kind === 'corres_run'
-      ? `/apps/corres/?run=${encodeURIComponent(src.run_id)}&step=p6` : '/apps/corres/';
+    $('pl-back-link').href = backHref();
     runsOn();
   }
 

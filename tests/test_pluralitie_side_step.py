@@ -29,9 +29,10 @@ def _js():
 def test_the_page_carries_cds_wording():
     page = _html()
     for text in [
-        # P1
-        "CorRes found the frames in your corpus. Here you work out what sets each one apart, and where they "
-        "pull against each other. See what the documents show, read a drafted definition, and refine it in "
+        # P1, with "pull against" replaced by "where frames meet" (AD's brief to D2Dev of 2 Dec 2026,
+        # §5, removed it everywhere; done 3 Dec, PENDING CD)
+        "CorRes found the frames in your corpus. Here you work out what sets each one apart, and where "
+        "frames meet. See what the documents show, read a drafted definition, and refine it in "
         "conversation until it says what you found.",
         # P2
         "pluralitie starts from a finished CorRes analysis. Nothing is uploaded again: it reads the analysis "

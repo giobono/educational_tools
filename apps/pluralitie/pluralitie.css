@@ -228,3 +228,14 @@ textarea.pl-input { width: 100%; line-height: 1.5; resize: vertical; }
   .pl-working-bar span { animation: none; left: 0; width: 100%; opacity: .5; }
 }
 .pl-frame-tier { font-family: var(--font-body); font-size: .75rem; color: var(--ink-mid); margin: .2rem 0 .6rem; }
+
+/* AD's brief to D2Dev of 3 Dec 2026: Back to CorRes in step 1 (row 6), and the
+   check on the model's draft beside it (§4). */
+.pl-back-top { margin: .6rem 0 0; font-size: .85rem; }
+.pl-checked { font-size: .85rem; color: var(--ink-mid); font-style: italic; margin: 0 0 .8rem; }
+.pl-check-note { font-size: .8rem; color: var(--ink-mid); margin: -.2rem 0 .6rem; }
+.pl-check { border: 1px solid var(--rule, #ddd); border-radius: 6px; padding: .7rem .9rem; margin: .8rem 0; font-size: .85rem; }
+.pl-check-flagged { border-color: #c9a227; background: rgba(201, 162, 39, .07); }
+.pl-check ul { margin: .4rem 0 .3rem 1.1rem; padding: 0; }
+.pl-check li { margin: .35rem 0; }
+.pl-check q { color: var(--ink-mid); }
