@@ -54,7 +54,9 @@ window.ARTIE_STRINGS = {
   // S4–S6 — the banner: normal, at 80%, at 95%
   S4: { text: '{pct}% of this month\'s allowance used · resets {reset_date}' },
   S5: { text: '{pct}% of this month\'s allowance used · resets {reset_date}. You\'re getting close to the limit.' },
-  S6: { text: '{pct}% of this month\'s allowance used · resets {reset_date}. New requests pause when it reaches 100%.' },
+  // AD's brief to D2Dev of 2 Dec 2026, §4 (PENDING CD): the old ending, "New
+  // requests pause when it reaches 100%", isn't what happens.
+  S6: { text: '{pct}% of this month\'s allowance used · resets {reset_date}. At 100%, new tasks don\'t start. A task already running stops, and keeps what it has finished.' },
   // S7 — the stop: the project's allowance won't hold this task (402
   // allowance_exhausted, scope project). The headline is CD's D3 line (CD
   // close of 20 Nov 2026, D3; AD-sighted), with the app named by {app} (AD's
@@ -73,7 +75,8 @@ window.ARTIE_STRINGS = {
   },
   // S8 — the stop: the member's share is used (402 allowance_exhausted, scope member)
   S8: {
-    heading: 'You\'ve reached your share of this project',
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    heading: 'You\'ve reached your share of this project, so this {app} task can\'t go on.',
     body:    'This project still has allowance this month, but the share set for you has been used. Ask the project\'s owner to raise your share, or continue after {reset_date}.',
   },
   // S9 — the capacity message (503 service_at_capacity)
@@ -120,12 +123,14 @@ window.ARTIE_STRINGS = {
   // S21 — a task ended by a server restart (code interrupted_by_restart; OD's
   // restart-sweep brief of 25 Nov 2026, §3.4). CD, given by Geoff in chat as
   // CD's human half, 26 Nov 2026.
-  S21: { text: 'Changes to background processes require you to retry. We apologise for the inconvenience.' },
+  // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+  S21: { text: '{app} stopped. Changes to background processes require you to retry. We apologise for the inconvenience.' },
   // S22 — a free project's typology is over the concept limit (402
   // free_concept_limit from sanzognie; shown by gioianie after Phase 1).
-  // PENDING CD: Geoff's wording, 1 Dec 2026 (OD's brief to D2Dev of 1 Dec,
-  // §2); CD may refine it. {nn} is the typology's number of concepts.
-  S22: { text: 'Your typology tests {nn} concepts. This is likely to exceed the limit of a free account. We recommend that you reduce the number of concepts, or purchase additional processing power to complete your analysis. If you have a large number of documents to analyse, you may need to top up as you go.' },
+  // AD's draft, brief to D2Dev of 2 Dec 2026 §4 (PENDING CD); it replaces
+  // Geoff's wording of 1 Dec. {nn} is the typology's number of concepts,
+  // {limit} the server's limit, {app} the app showing it.
+  S22: { text: '{app}\'s free limit is {limit} concepts; your typology has {nn}. Merge or remove concepts to come within it, or top up your allowance to code with all {nn}.' },
 
   // Text CD has not written. Marked so a reader sees it is not copy.
   UNFILLED: {

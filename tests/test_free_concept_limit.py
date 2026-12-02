@@ -24,9 +24,12 @@ GEOFF = ("Your typology tests {nn} concepts. This is likely to exceed the limit 
          "to top up as you go.")
 
 
-def test_geoffs_words_are_placed_verbatim_and_marked_pending_cd():
+def test_ads_draft_replaces_geoffs_words_and_is_marked_pending_cd():
+    # AD's brief to D2Dev of 2 Dec 2026, §4: AD's draft replaces Geoff's
+    # wording of 1 Dec ("tests … likely to exceed … processing power").
     i = STRINGS.index("S22")
-    assert GEOFF.replace("'", "\\'") in STRINGS[i:i + 1200]
+    assert GEOFF.replace("'", "\\'") not in STRINGS
+    assert "{app}\\'s free limit is {limit} concepts; your typology has {nn}." in STRINGS[i:i + 1200]
     assert "PENDING CD" in STRINGS[i - 400:i + 1200]
 
 

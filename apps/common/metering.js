@@ -470,7 +470,7 @@
     let html = `<h2 class="cr-gate-title">${esc(fmt(str(s + '.heading'), v))}</h2>
       <p class="cr-gate-body">${withLinks(fmt(str(s + '.body'), v))}${!member && kept ? ' ' + esc(str('S7.safe')) : ''}</p>`;
     if (!member) {
-      if (kept) html += `<p class="artie-partial"><a href="#" id="artie-partial-link">${esc(str('S7.partial_link'))}</a></p>`;
+      if (kept) html += `<p class="artie-partial"><a href="#" id="artie-partial-link">${esc(state.partial ? state.partial.label : str('S7.partial_link'))}</a></p>`;
       if (topupsOn()) html += `<div class="artie-topup">
         <p class="cr-gate-body">${esc(fmt(str('S7.topup'), v))}</p>
         <button type="button" class="cr-gate-action" id="artie-topup-btn">${esc(str('S7.topup_button'))}</button></div>`;
@@ -483,10 +483,18 @@
     refresh().catch(() => {});
   }
   // The task record, kept whatever ended the task, downloadable from the panel.
+  // AD's brief to D2Dev of 2 Dec 2026, §2 row 10: a page that offers the kept
+  // work in its own form registers it with setPartial, and S7's link then
+  // reads the page's own words and gives the page's own file. Otherwise the
+  // link gives the task record.
+  function setPartial(label, download) {
+    state.partial = label && typeof download === 'function' ? { label: String(label), download } : null;
+  }
   function partialLink(err) {
     const link = $('artie-partial-link');
     if (link) link.onclick = (e) => {
       e.preventDefault();
+      if (state.partial && err && err.task) { state.partial.download(); return; }
       const name = `results-so-far-${err.task.task_id || 'task'}.json`;
       if (window.downloadBlob) window.downloadBlob(name, JSON.stringify(err.task, null, 2), 'application/json');
     };
@@ -494,8 +502,8 @@
   // A task ended by a server restart (restart sweep §3.4): its own line, the
   // items already done kept, and its hold already released by the server.
   function interrupted(err) {
-    let html = `<p class="cr-gate-body">${esc(str('S21.text'))}</p>`;
-    if (err.task) html += `<p class="artie-partial"><a href="#" id="artie-partial-link">${esc(str('S7.partial_link'))}</a></p>`;
+    let html = `<p class="cr-gate-body">${esc(fmt(str('S21.text'), { app: appName() }))}</p>`;
+    if (err.task) html += `<p class="artie-partial"><a href="#" id="artie-partial-link">${esc(state.partial ? state.partial.label : str('S7.partial_link'))}</a></p>`;
     showPanel('interrupted', html);
     partialLink(err);
     refresh().catch(() => {});
@@ -505,8 +513,8 @@
   // D2Dev of 1 Dec 2026, §2). The limit is the server's; the page never
   // holds a number of its own. The top-up offer shows only while top-ups
   // are enabled, as on S7.
-  function conceptLimit(n) {
-    let html = `<p class="cr-gate-body">${withLinks(fmt(str('S22.text'), { nn: n }))}</p>`;
+  function conceptLimit(n, limit) {
+    let html = `<p class="cr-gate-body">${withLinks(fmt(str('S22.text'), { nn: n, limit: limit, app: appName() }))}</p>`;
     if (topupsOn()) html += `<div class="artie-topup">
       <button type="button" class="cr-gate-action" id="artie-topup-btn">${esc(str('S7.topup_button'))}</button></div>`;
     showPanel('concept_limit', html);
@@ -520,7 +528,7 @@
     const p = currentProject();
     const limit = p ? p.free_concept_limit : null;
     if (typeof limit !== 'number' || !(n > limit)) return false;
-    conceptLimit(n);
+    conceptLimit(n, limit);
     return true;
   }
 
@@ -535,7 +543,7 @@
     const v = { email: state.account && state.account.person && state.account.person.email };
     switch (err.code) {
       case 'allowance_exhausted': stop(err); return true;
-      case 'free_concept_limit': conceptLimit((err.detail && err.detail.concepts) || ''); return true;
+      case 'free_concept_limit': conceptLimit((err.detail && err.detail.concepts) || '', (err.detail && err.detail.limit) || ''); return true;
       case 'interrupted_by_restart': interrupted(err); return true;
       case 'service_at_capacity':
         showPanel('capacity', `<h2 class="cr-gate-title">${esc(str('S9.heading'))}</h2><p class="cr-gate-body">${withLinks(str('S9.body'))}</p>`);
@@ -644,5 +652,5 @@
   }
 
   window.ArtieMetering = { init, token, projectId, chooseProject, observeResponse, requireTerms, handled, refresh,
-                           openBuy, buy, conceptNotice };
+                           openBuy, buy, conceptNotice, setPartial };
 })();

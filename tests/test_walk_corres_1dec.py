@@ -57,7 +57,9 @@ def test_every_stop_line_reaches_the_screen_and_stays(tmp_path):
 
 
 def test_a_stopped_run_and_any_failed_call_use_the_lasting_line():
-    assert "stopLine(lead + plain + details); return;" in JS
+    # Since 2 Dec 2026 the server's line names CorRes, and the stop offers the
+    # reviewer's report (AD's brief to D2Dev of that day, §2 rows 2 and 3).
+    assert "stopLine(plain + details, { report: true }); return;" in JS
     assert "toast(lead + plain + details)" not in JS
     fail = _fn(JS, "fail")
     assert "stopLine(" in fail and "toast(" not in fail

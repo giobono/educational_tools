@@ -20,6 +20,9 @@ PAGE = APP / "index.html"
 
 STUB = r"""
 var registry = {}, ready = [], CALLS = [], GETS = [], POSTS = [], REPLACED = null, DOWNLOADED = null;
+// A browser's interval timer, which the bare engine lacks (the working mark
+// of AD's brief to D2Dev of 2 Dec 2026, §2 row 9, uses it).
+var setInterval = function () { return 0; }, clearInterval = function () {};
 function el(id) {
   return registry[id] || (registry[id] = { id: id, innerHTML: '', textContent: '', value: '', disabled: false,
     className: '', style: {}, dataset: {}, scrollIntoView: function () {},

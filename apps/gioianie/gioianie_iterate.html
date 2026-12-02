@@ -17,9 +17,9 @@
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612011035"></script>
+  <script src="/apps/common/metering_strings.js?v=202612021900"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
-  <script src="/apps/common/metering.js?v=202612011035"></script>
+  <script src="/apps/common/metering.js?v=202612021900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
   <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
@@ -117,6 +117,7 @@ async function loadTypologyFile(file) {
     typology = parseTypologyCSV(text);
     if (typology.length === 0) throw new Error('No concepts found in CSV');
     showTypologyPreview();
+    showUnmerged(text, typology.length);
     typologyZone.classList.add('loaded');
     typologyZone.querySelector('.upload-icon').textContent = '✓';
     typologyZone.querySelector('.upload-text').textContent = `${file.name}`;
@@ -143,6 +144,24 @@ async function loadTypologyFile(file) {
   } catch (err) {
     showError('Could not load typology: ' + err.message);
   }
+}
+
+// AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (PENDING CD): a typology
+// that is still gioianie's candidate list, taken forward without the merge
+// step, is said to be unmerged, with its concept count. The list's own header
+// says so (Phase 1 writes it); a list re-saved from a spreadsheet loses its
+// comment lines, and then nothing can tell.
+function isUnmerged(text) {
+  return /^# (Unmerged: gioianie's candidate list|CORRELATING RESONANCE — PHASE 1 CANDIDATE TERM LIST)/m.test(text);
+}
+function showUnmerged(text, n) {
+  let box = document.getElementById('gi-unmerged');
+  if (!box) {
+    box = document.createElement('p'); box.id = 'gi-unmerged'; box.className = 'gi-unmerged';
+    typologyZone.insertAdjacentElement('afterend', box);
+  }
+  box.textContent = isUnmerged(text) ? `You've skipped consolidation, so this typology goes forward unmerged, with ${n} concepts.` : '';
+  box.style.display = box.textContent ? '' : 'none';
 }
 
 function parseTypologyCSV(text) {
@@ -463,7 +482,8 @@ async function runPhase2(opts = {}) {
     showResults(leftOut.length ? [] : [...excludedIds].map(id => docIdToName[id] || id));
     showSatLeftOut(leftOut);
   } catch (err) {
-    if (!window.ArtieMetering.handled(err)) showError(`Error during saturation check: ${err.message}`);
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    if (!window.ArtieMetering.handled(err)) showError(`gioianie stopped during the saturation check: ${err.message}`);
     document.getElementById('run-btn').disabled = false;
   }
 }

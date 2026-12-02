@@ -38,7 +38,8 @@
     // sentence, never "API error 403".
     if (err && err.detail && err.detail.message) err.message = err.detail.message;
     if (err && err.code === 'not_your_run') { showError(err.message); return; }
-    showError(err && err.code ? `That didn't finish: ${err.message}`
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    showError(err && err.code ? `That pluralitie task didn't finish: ${err.message}`
       : "We can't reach the service right now. Please try again in a few minutes.");
   }
 
@@ -155,19 +156,24 @@
       `<li><span class="pl-doc-id">${esc(p.concepts[0])} + ${esc(p.concepts[1])}</span><span class="pl-doc-score">together in ${p.documents_with_both} documents</span></li>`).join('');
     const meets = f.meets_other_frames.map(o => {
       const both = o.documents_with_members_of_both !== undefined ? o.documents_with_members_of_both : o.documents_carrying_both;
-      // PENDING CD: D2Dev's words, after AD's §3.2.
-      return `<li><span class="pl-doc-id">with ${esc(o.frame)}</span><span class="pl-doc-score">${both} documents have member concepts of both (${pct(o.share_of_this_frames_documents)} of this frame's)</span></li>`;
+      // AD's brief to D2Dev of 2 Dec 2026, §3.2 (PENDING CD): the overlap as a
+      // count, with no share and nothing drawn from it.
+      return `<li><span class="pl-doc-id">with ${esc(o.frame)}</span><span class="pl-doc-score">${both} documents have member concepts of both</span></li>`;
     }).join('');
+    // §3.2: CorRes's bridging candidates for the frame, or none.
+    const bc = f.bridging_candidates;
+    const bridging = bc === undefined ? '' : `<li><span class="pl-doc-id">bridging candidates</span><span class="pl-doc-score">${bc.length ? bc.map(b => `${esc(b.concept)} (in ${esc(b.in)}, towards ${esc(b.towards)})`).join('; ') : 'none'}</span></li>`;
     const docs = f.typical_documents.map(t =>
       `<li><span class="pl-doc-id">${esc(t.label || t.document)}</span><span class="pl-doc-score">${t.carries.length} of ${t.of_members} concepts${t.also_carries_from_other_frames.length ? ` · also ${t.also_carries_from_other_frames.length} from other frames` : ' · none from other frames'}</span></li>`).join('');
     return `<div class="pl-frame">
       <div class="pl-frame-head"><span class="pl-frame-num">${esc(f.id)}</span><h3 class="pl-frame-name">${esc(f.name)}</h3></div>
+      ${f.tier ? `<p class="pl-frame-tier">Tier in CorRes: ${esc(f.tier)}</p>` : ''}
       <p class="pl-frame-desc">${f.documents_with_a_member_concept !== undefined
         ? `${memberDocs(f)} documents with at least one member concept, ${pct(f.share_of_corpus)} of the corpus; ${noOther(f)} of them have no member concept of another frame.`
         : `${memberDocs(f)} documents counted for this frame as pluralitie counted them before 30 November 2026, ${pct(f.share_of_corpus)} of the corpus. Open the analysis again for the current count.`}${f.no_distinguishing_concept ? ' No concept sets this frame apart on its own. The count is of documents carrying its placed concepts.' : ''}</p>
       ${groups}
       ${pairs ? `<div class="pl-frame-sub">Concepts that travel together</div><ul class="pl-docs">${pairs}</ul>` : ''}
-      ${meets ? `<div class="pl-frame-sub">Where it meets the other frames</div><ul class="pl-docs">${meets}</ul>` : ''}
+      ${meets || bridging ? `<div class="pl-frame-sub">Where it meets the other frames</div><ul class="pl-docs">${bridging}${meets}</ul>` : ''}
       ${docs ? `<div class="pl-frame-sub">Documents to read first</div><ul class="pl-docs">${docs}</ul>` : ''}
     </div>`;
   }
@@ -205,7 +211,6 @@
       </details>
       ${draft.discussion ? `<div class="pl-frame-sub">The evidence, discussed (first draft)</div><p class="pl-frame-desc">${esc(draft.discussion)}</p>` : ''}
       ${apart ? `<div class="pl-frame-sub">What sets it apart</div><p class="pl-frame-desc">${esc(apart)}</p>` : ''}
-      ${draft.pulls_against ? `<div class="pl-frame-sub">Where it pulls against them</div><p class="pl-frame-desc">${esc(draft.pulls_against)}</p>` : ''}
       ${draft.meets ? `<div class="pl-frame-sub">Where it meets the other frames</div><p class="pl-frame-desc">${esc(draft.meets)}</p>` : ''}
       ${(draft.questions || []).length ? `<div class="pl-frame-sub">Questions to take to your documents</div>${list(draft.questions, 'pl-questions')}` : ''}
       ${(draft.cautions || []).length ? `<div class="pl-warn"><strong>What the evidence cannot support</strong>${list(draft.cautions, 'pl-cautions')}</div>` : ''}
@@ -253,16 +258,35 @@
     return pollTask('pluralitie', created.task_id);
   }
 
+  // AD's brief to D2Dev of 2 Dec 2026, §2 row 9: a visible mark that the
+  // model is working, with the time so far, while a draft or a reply is
+  // being written. Before, the only sign was a line of italic text. CorRes,
+  // gioianie and sanzognie already show their own progress.
+  function working(el, label) {
+    if (!el) return () => {};
+    const t0 = Date.now();
+    el.innerHTML = '<span class="pl-working" role="status" aria-live="polite"><span class="pl-working-bar" aria-hidden="true"><span></span></span>'
+      + `<span class="pl-working-text">${label}</span> <span class="pl-working-time">0 s</span></span>`;
+    el.style.display = '';
+    const t = el.querySelector('.pl-working-time');
+    const tick = setInterval(() => {
+      const sec = Math.round((Date.now() - t0) / 1000);
+      t.textContent = sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min ${sec % 60} s`;
+    }, 1000);
+    return () => { clearInterval(tick); el.style.display = 'none'; el.innerHTML = ''; };
+  }
+
   async function defineFrames() {
     if (busy) return; busy = true; clearError();
-    $('pl-define-btn').disabled = true; $('pl-defining').style.display = '';
+    $('pl-define-btn').disabled = true;
+    const done = working($('pl-defining'), 'Reading the evidence and drafting…');
     try {
       await metered('frames/define', { session_id: session.session_id });
       session = await get(`sessions/${session.session_id}`);
       render();
       $('card-frames').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) { failed(err); }
-    finally { busy = false; $('pl-define-btn').disabled = false; $('pl-defining').style.display = 'none'; }
+    finally { busy = false; $('pl-define-btn').disabled = false; done(); }
   }
 
   async function send(frameId, btn) {
@@ -270,13 +294,16 @@
     const message = box.value.trim();
     if (!message || busy) return; busy = true; clearError();
     btn.disabled = true; btn.textContent = 'Drafting a reply…';
+    let mark = btn.parentNode.querySelector('.pl-reply-working');
+    if (!mark) { mark = document.createElement('p'); mark.className = 'pl-running-text pl-reply-working'; btn.parentNode.appendChild(mark); }
+    const done = working(mark, 'Drafting a reply…');
     try {
       await metered('frames/discuss', { session_id: session.session_id, frame_id: frameId, message });
       session = await get(`sessions/${session.session_id}`);
       render();
       const card = $(`frame-${frameId}`); if (card) card.querySelector('.pl-say').scrollIntoView({ block: 'center' });
     } catch (err) { failed(err); btn.disabled = false; btn.textContent = 'Send'; }
-    finally { busy = false; }
+    finally { busy = false; done(); }
   }
 
   async function accept(frameId, name, definition, by) {

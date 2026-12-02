@@ -70,7 +70,8 @@ canvas { max-width: 100%; height: auto; border: 1px solid var(--rule, #ddd); }
 .tr-notes .saved { font-size: .8rem; color: var(--ink-mid, #666); }
 .tr-basket { border: 1px solid var(--rule, #ccc); border-radius: 4px; padding: .8rem 1rem; }
 .tr-toast { position: fixed; bottom: 1rem; right: 1rem; background: var(--ink, #1d1d1f); color: #fff;
-  padding: .6rem 1rem; border-radius: 4px; max-width: 30rem; font-size: .9rem; }
+  padding: .6rem 1rem; border-radius: 4px; max-width: min(30rem, calc(100vw - 2rem)); font-size: .9rem;
+  overflow-wrap: anywhere; }
 .tr-doclist { font-size: .82rem; max-height: 14rem; overflow: auto; border: 1px solid var(--rule, #ddd); padding: .4rem .7rem; }
 table.tr-k { border-collapse: collapse; font-size: .85rem; }
 table.tr-k td, table.tr-k th { border: 1px solid var(--rule, #ddd); padding: .15rem .5rem; }
@@ -138,3 +139,10 @@ table.tr-k td, table.tr-k th { border: 1px solid var(--rule, #ddd); padding: .15
 .tr-precheck p { margin: .3rem 0; }
 .tr-rights-line details { display: inline; }
 .tr-rights-line summary { display: inline; cursor: pointer; color: var(--accent, #0a7ea4); text-decoration: underline; }
+
+/* AD's brief to D2Dev of 2 Dec 2026: §2 row 5, the settings open in place and
+   wrap within the page; row 3, the reviewer's report offered from a stop. */
+.tr-settings { max-width: 100%; overflow-wrap: anywhere; }
+.tr-settings summary { cursor: pointer; color: var(--accent, #0a7ea4); }
+.tr-settings p { margin: .4rem 0 0; }
+.tr-stop .tr-stop-report { margin-top: .4rem; }

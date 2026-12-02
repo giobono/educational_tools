@@ -182,7 +182,8 @@ def test_a_task_interrupted_by_a_restart_shows_its_own_line_and_the_items_kept(t
     r = _page(tmp_path, _project(), then=then)
     t = _text(r["panel"])
     # CD's words, given by Geoff in chat as CD's human half on 26 Nov 2026.
-    assert "Changes to background processes require you to retry. We apologise for the inconvenience." in t
+    # Led by the app's name since 2 Dec 2026 (AD's brief of that day, §2 row 2).
+    assert "sanzognie stopped. Changes to background processes require you to retry. We apologise for the inconvenience." in t
     assert "Download a record of the task so far" in t
     s = STRINGS.read_text(encoding="utf-8")
     assert "S21" not in s.split("UNFILLED: {")[1]             # written by CD, so no longer marked

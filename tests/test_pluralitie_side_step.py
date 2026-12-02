@@ -137,8 +137,11 @@ def test_the_frame_card_uses_cds_headings_and_shows_the_tension_field(tmp_path):
     d = {"discussion": "DISC", "sets_apart": "APART", "pulls_against": "PULLS", "meets": "MEETS",
          "questions": ["Q?"], "cautions": ["C"]}
     t = _text(_page(tmp_path, _drafted(d), search="?session=pls_0123456789abcdef")["frames"])
+    # AD's brief to D2Dev of 2 Dec 2026, §5: "pulls against" is removed; a
+    # draft made before that day which holds it is not shown.
+    assert "pulls against" not in t.lower() and "PULLS" not in t
     for heading, body in (("The evidence, discussed (first draft)", "DISC"), ("What sets it apart", "APART"),
-                          ("Where it pulls against them", "PULLS"), ("Where it meets the other frames", "MEETS"),
+                          ("Where it meets the other frames", "MEETS"),
                           ("Questions to take to your documents", "Q?"),
                           ("What the evidence cannot support", "C")):
         assert f"{heading} {body}" in t, heading                                              # P20
@@ -159,7 +162,7 @@ def test_the_small_strings_are_cds():
                  "or keep talking to leave it as it is",                                     # P24
                  "Drafting a reply…",                                                        # P26
                  "Draft all the definitions again",                                          # P27
-                 "That didn't finish: ${err.message}",                                       # P28
+                 "That pluralitie task didn't finish: ${err.message}",                       # P28, with its app (2 Dec)
                  "We can't reach the service right now. Please try again in a few minutes."]:   # P29
         assert text in js, text
     for gone in ("Thinking…", "That did not complete", "There is a connection issue",
@@ -237,7 +240,9 @@ def test_nothing_on_page_6_can_start_a_computation():
 def test_a_researchers_own_file_still_gets_the_ask_offer_on_page_6():
     js = _trial()
     assert "if (isUpload()) { renderAskForChecks(); return; }" in js
-    assert "Ask for the checks</a>" in js
+    # Since 2 Dec 2026 a button that sends through the server, not a mailto: link
+    # (AD's brief to D2Dev of that day, §2 row 4).
+    assert ">Ask for the checks</button>" in js
 
 
 def test_pluralitie_opens_a_sample_as_the_researchers_own_copy():
