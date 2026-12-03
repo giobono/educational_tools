@@ -239,3 +239,7 @@ textarea.pl-input { width: 100%; line-height: 1.5; resize: vertical; }
 .pl-check ul { margin: .4rem 0 .3rem 1.1rem; padding: 0; }
 .pl-check li { margin: .35rem 0; }
 .pl-check q { color: var(--ink-mid); }
+
+/* AD's brief to D2Dev of 3 Dec 2026 v1.1, §2 row 2: CorRes's reason for each class. */
+.pl-basis { flex-basis: 100%; font-size: .78rem; color: var(--ink-mid); margin-top: .15rem; }
+.pl-concepts li { flex-wrap: wrap; }
