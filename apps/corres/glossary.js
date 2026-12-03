@@ -23,7 +23,7 @@ window.CR3_GLOSSARY = {
   "also": [
    {
     "term": "expectation / null (quasi-independence; document-level; both-margins)",
-    "on_screen": "baseline: by each concept's own habits · by how common each concept is · allowing for how much each document was coded",
+    "on_screen": "baseline: against what each concept's frequency alone predicts · by how common each concept is · allowing for how much each document was coded",
     "hover": "To ask whether two concepts appear together more than chance, we first say what chance would look like. Three baselines are used; the first is the default and the others are tried in the standard reruns"
    }
   ]
@@ -72,8 +72,8 @@ window.CR3_GLOSSARY = {
  },
  "distinguishing-bridging-diffuse": {
   "term": "classes: distinguishing · bridging candidate · diffuse · method-contingent · outside support",
-  "on_screen": "marks this frame out · shared with another frame · weakly placed ({failed test}) · depends on the grouping method · too rare or too common",
-  "hover": "Within a frame, which concepts belong firmly, which are held between frames, and which sit uneasily. The reviewer's report has the measures behind each label"
+  "on_screen": "sets this frame apart · drawn towards another frame · weakly placed ({failed test}) · depends on the grouping method · too rare or too common",
+  "hover": "Within a frame, which concepts belong firmly, which are drawn towards another frame, and which sit uneasily. The reviewer's report has the measures behind each label"
  },
  "who-voices-each-frame": {
   "term": "populations; $\\eta$",
@@ -259,7 +259,7 @@ window.CR3_HOVERS = {
   "link": "distinguishing-bridging-diffuse"
  },
  "p5.frame.bridging": {
-  "hover": "Concepts held between this frame and one other, so they may be where two ways of talking meet. The method calls them bridging candidates. What the overlap means is for you to read in the documents (Firm up, last item).",
+  "hover": "Concepts that belong to this frame but are drawn towards one other, so they may be where two ways of talking meet. The method calls them bridging candidates. What the overlap means is for you to read in the documents (Firm up, last item).",
   "link": "distinguishing-bridging-diffuse"
  },
  "p5.frame.contingent": {
@@ -339,7 +339,7 @@ window.CR3_HOVERS = {
   "link": "the-second-grouping-method"
  },
  "p6.item.bridging_readings.title": {
-  "hover": "For each concept held between two frames, the documents where it appears with both are shown, and you record what the overlap means: shared priority, two framings of one problem, disagreement, or just mentioned together.",
+  "hover": "For each concept that belongs to one frame and is drawn towards another, the documents where it appears with both are shown, and you record what the overlap means: shared priority, two framings of one problem, disagreement, or just mentioned together.",
   "link": "reading-a-bridging-concept"
  },
  "p6.item.label.planned": {

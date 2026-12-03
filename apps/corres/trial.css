@@ -82,6 +82,10 @@ table.tr-k td, table.tr-k th { border: 1px solid var(--rule, #ddd); padding: .15
   margin-left: .3rem; padding: 0; border: 1px solid var(--rule, #bbb); border-radius: 50%; background: none;
   font: 600 .68rem/1 var(--font-body, 'Barlow', sans-serif); color: var(--ink-mid, #555); cursor: help;
   vertical-align: .12em; }
+/* AD's Addendum 2 of 3 Dec 2026, A4: the "?" is drawn by CSS, so copied text
+   doesn't read "publication??"; a little more room keeps it off the word. */
+.tr-tip::before { content: "?"; }
+.tr-tip { margin-left: .4rem; }
 .tr-tip:hover, .tr-tip:focus-visible, .tr-tip[aria-expanded="true"] { border-color: var(--accent, #0a7ea4);
   color: var(--accent, #0a7ea4); outline: none; }
 .tr-pop { white-space: pre-line; position: absolute; z-index: 20; max-width: min(22rem, calc(100vw - 2rem)); padding: .6rem .8rem;
