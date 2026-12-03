@@ -105,5 +105,6 @@ def test_every_changed_script_has_a_new_version():
     for page in ("apps/pluralitie/index.html", "apps/sanzognie/index.html", "apps/gioianie/index.html",
                  "apps/corres/index.html"):
         html = (ROOT / page).read_text(encoding="utf-8")
-        assert "metering.js?v=202612031100" in html and "metering_strings.js?v=202612031100" in html, page
-    assert "pluralitie.js?v=202612031100" in PL_HTML and "pluralitie.css?v=202612031100" in PL_HTML
+        # 3 Dec or later: a later brief bumps these again (202612031400, v1.1).
+        assert "metering.js?v=202612031100" in html and "metering_strings.js?v=2026120314" in html, page
+    assert "pluralitie.js?v=2026120314" in PL_HTML and "pluralitie.css?v=2026120314" in PL_HTML

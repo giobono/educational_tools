@@ -107,7 +107,10 @@ window.ARTIE_STRINGS = {
   // S17 — a project with no allowance this month and no bought use
   // (replaces "100% of 0 used")
   S17: { text: 'This project has no allowance this month. Contact us to get started.' },
-  // S18 — which project a run charges, shown before the run
+  // S18 — which project a run charges, shown before the run.
+  // PENDING CD (OD close of 3 Dec 2026, D6; AD's brief to D2Dev v1.1, §3 row 16):
+  // the allowance is per person, as the code is, so "{project}'s allowance" is
+  // wrong. CD rewords it; the model is not changed.
   S18: {
     text:           'This run uses {project}\'s allowance.',
     change_project: 'Change project',

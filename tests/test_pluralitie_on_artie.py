@@ -77,7 +77,7 @@ def _session(**kw):
           "documents_carrying_only_this_frame": 400,
           "members": [{"concept": "Economic", "class": "distinguishing", "documents": 500, "share_of_corpus": 0.15, "towards": None},
                       {"concept": "Capacity <b>", "class": "bridging_candidate", "documents": 300, "share_of_corpus": 0.09, "towards": "Frame B"}],
-          "strongest_pairs": [{"concepts": ["Economic", "Capacity <b>"], "documents_with_both": 120, "lift": 2.4}],
+          "pairs_above_expectation": [{"concepts": ["Economic", "Capacity <b>"], "documents_with_both": 120, "residual": 2.4}],
           "typical_documents": [{"document": "1", "label": "same-sex_marriage1.0-881", "carries": ["Economic"], "of_members": 2,
                                  "also_carries_from_other_frames": []}],
           "meets_other_frames": [{"frame": "Frame B", "documents_carrying_both": 300, "share_of_this_frames_documents": 0.25}]}

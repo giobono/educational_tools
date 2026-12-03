@@ -97,7 +97,10 @@ def test_the_evidence_uses_cds_labels(tmp_path):
     assert "marks this frame out" not in t and "shared with another frame" not in t
     assert "together in 120 documents" in t and "times more often" not in t                 # P15 left out, 30 Nov
     assert "× chance" not in t
-    assert 'title="drawn towards another frame, towards Frame B · in 300 documents"' in r["evidence"]   # P14
+    # P14's tooltip became a visible line on 3 Dec (AD's brief v1.1, rows 2-3): the class with its
+    # reason (here, a session from before CorRes published one: the class and where it is drawn),
+    # and the share said as a share of documents.
+    assert "drawn towards another frame, towards Frame B" in t and "of documents (300)" in t
 
 
 def test_a_frame_with_no_distinguishing_concept_says_what_its_count_means(tmp_path):
@@ -197,7 +200,8 @@ def test_the_hand_off_sits_after_your_frames_and_no_longer_on_export():
     assert p5.index('id="p5-where"') < p5.index('id="p5-next"')
     assert "pluralitie" not in p7
     js = (CORRES / "trial.js").read_text(encoding="utf-8")
-    assert "$('#p5-pluralitie').href = `/apps/pluralitie/?run=${encodeURIComponent(run.run_id)}`" in js
+    # Since 3 Dec (AD's brief v1.1, row 5) pages 5 and 6 share one gated side step.
+    assert "if (on) link.href = `/apps/pluralitie/?run=${encodeURIComponent(run.run_id)}`;" in js
     assert "window.APPS_ENABLED && window.APPS_ENABLED.pluralitie" in js
     assert "p7-next" not in js and "p7-pluralitie" not in js
 

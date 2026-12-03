@@ -582,13 +582,7 @@
       <p class="draft">Sentences you can use (draft wording):</p><ul>${w.sentences_you_can_use.map((s) => `<li>${esc(s.sentence)}</li>`).join('')}</ul>
       <p>${isUpload() ? 'Still to do: ☐ The checks against chance (on request)' : w.checklist_unticked.length ? 'Still to do: ' + w.checklist_unticked.map((m) => `☐ ${esc(m.item)}`).join(' · ') : 'Every checklist item has been run.'}</p>`;
     renderAskP5();
-    // The side step to pluralitie: this analysis, by its reference, where
-    // pluralitie is switched on for this surface (apps-enabled.php).
-    const next = $('#p5-next');
-    if (next && window.APPS_ENABLED && window.APPS_ENABLED.pluralitie) {
-      $('#p5-pluralitie').href = `/apps/pluralitie/?run=${encodeURIComponent(run.run_id)}`;
-      next.hidden = false;
-    }
+    sideStep();
     const t = run.timings || {};
     $('#p5-time').textContent = 'The main run took ' + fmtS(['associate', 'stability', 'covariates', 'structure', 'pairs'].reduce((a, k) => a + (+t[k] || 0), 0));
   }
@@ -642,6 +636,23 @@
     askButton(box, 'p5-ask-btn');
   }
 
+  // The side step to pluralitie, from pages 5 and 6 (AD's brief to D2Dev of
+  // 3 Dec 2026 v1.1, §2 row 5): this analysis, by its reference, only where
+  // pluralitie is switched on for this host (apps-enabled.php). Where it is
+  // off (Record 007 promotes with pluralitie off at edu), neither page shows
+  // a link to it, and no CorRes text promises it: CorRes speaks only for
+  // itself (AD's brief of 1 Dec §2.1). A missing flag counts as off.
+  function sideStep() {
+    const on = !!(window.APPS_ENABLED && window.APPS_ENABLED.pluralitie) && !!(run && run.run_id);
+    for (const p of ['p5', 'p6']) {
+      const next = $(`#${p}-next`), link = $(`#${p}-pluralitie`);
+      if (!next || !link) continue;
+      if (on) link.href = `/apps/pluralitie/?run=${encodeURIComponent(run.run_id)}`;
+      else link.removeAttribute('href');
+      next.hidden = !on;
+    }
+  }
+
   // --- page 6 ---------------------------------------------------------------------
   let liveItem = false;
   // AD's brief to D2Dev of 1 Dec 2026, item 15 (Annexe v2.2 §4.6): a finished
@@ -650,6 +661,7 @@
   // taken, the chance check "about 5 min" against 8 min 49 s.
   function renderChecklist() {
     const f = frames; if (!f) return;
+    sideStep();
     if (isUpload()) { renderAskForChecks(); return; }
     $('#p6-ask').hidden = true; $('#p6-items').hidden = false;
     const review = f.checklist.find((i) => i.state === 'done' && !i.acknowledged);

@@ -217,6 +217,22 @@ window.callAppAPI = callAppAPI;
 // @returns {Promise<any>} the task's result on success
 // @throws {Error} with .code set, via friendlyTaskError() for the message,
 //         on failure or cancellation
+function _crWaitingLine(text) {
+  let el = document.getElementById('artie-waiting');
+  if (!text) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'artie-waiting';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:min(92vw,40rem);'
+      + 'padding:.7rem 1rem;border-radius:6px;background:#fff8e1;border:1px solid #c9a227;color:#3a3a3a;'
+      + 'font-size:.9rem;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:1000;';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+}
+window._crWaitingLine = _crWaitingLine;
+
 window.pollTask = async function pollTask(appId, taskId, opts = {}) {
   const cfg = window.CORRES_CONFIG;
   if (!cfg || !cfg.apiBase) {
@@ -233,6 +249,11 @@ window.pollTask = async function pollTask(appId, taskId, opts = {}) {
     const task = await res.json();
 
     if (opts.onProgress) opts.onProgress(task.progress);
+    // AD's brief to D2Dev of 3 Dec 2026 v1.1, §3 row 13 (OD's D3, with AD's
+    // condition): a task held by the rate limit waits rather than fails, and
+    // says so in plain words naming its app. The line is the server's.
+    _crWaitingLine(task.state === 'queued' || task.state === 'running'
+      ? (task.progress && task.progress.waiting) : null);
 
     if (task.state === 'succeeded') {
       if (window.ArtieMetering) window.ArtieMetering.refresh().catch(() => {});

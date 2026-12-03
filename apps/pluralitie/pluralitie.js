@@ -187,15 +187,29 @@
       ${esc(m.concept)}<span class="pl-chip-meta">${pct(m.share_of_corpus)}</span></span>`).join('');
   }
 
+  // AD's brief to D2Dev of 3 Dec 2026 v1.1, §2 row 1: pairs above expectation,
+  // ranked by CorRes's residual, the count beside it. A session opened before
+  // then holds them ranked by count, under their old key: re-ranked here.
+  function pairsOf(f) {
+    if (f.pairs_above_expectation) return f.pairs_above_expectation;
+    return (f.strongest_pairs || []).filter(p => (p.residual || 0) > 0)
+      .sort((a, b) => (b.residual - a.residual) || (b.documents_with_both - a.documents_with_both));
+  }
+  // Rows 2 and 3: each concept with CorRes's own reason for its class, and its
+  // share said as a share of documents. PENDING CD.
+  function conceptItem(m) {
+    const reason = m.basis || `${CLASS_LABEL[m.class] || m.class}${m.towards ? `, towards ${letterOf(m.towards)}` : ''}`;
+    return `<li><span class="pl-doc-id">${esc(m.concept)}</span><span class="pl-doc-score">in ${pct(m.share_of_corpus)} of documents (${m.documents})</span><div class="pl-basis">${esc(reason)}</div></li>`;
+  }
+
   function evidenceCard(f) {
     const by = cls => f.members.filter(m => m.class === cls);
     const groups = Object.keys(CLASS_LABEL).map(cls => by(cls).length
-      ? `<div class="pl-frame-sub">${esc(CLASS_LABEL[cls])} — ${by(cls).length}</div><div class="pl-chips">${chips(by(cls))}</div>` : '').join('');
-    const pairs = f.strongest_pairs.filter(p => p.documents_with_both).slice(0, 4).map(p =>
-      // PENDING AD/CD (P15): the lift line is left out (OD's brief of 30 Nov
-      // 2026 §1.7). Every association is now CorRes's residual (AD's rulings
-      // note of 30 Nov §3.1), and P15 waits for wording in residual terms.
-      `<li><span class="pl-doc-id">${esc(p.concepts[0])} + ${esc(p.concepts[1])}</span><span class="pl-doc-score">together in ${p.documents_with_both} documents</span></li>`).join('');
+      ? `<div class="pl-frame-sub">${esc(CLASS_LABEL[cls])} — ${by(cls).length}</div><ul class="pl-docs pl-concepts">${by(cls).map(conceptItem).join('')}</ul>` : '').join('');
+    // PENDING AD/CD (P15): the lift line is left out (OD's brief of 30 Nov 2026
+    // §1.7); P15 stays (AD close of 3 Dec, D1) and waits for wording.
+    const pairs = pairsOf(f).slice(0, 4).map(p =>
+      `<li><span class="pl-doc-id">${esc(p.concepts[0])} + ${esc(p.concepts[1])}</span><span class="pl-doc-score">residual ${p.residual} · together in ${p.documents_with_both} documents</span></li>`).join('');
     const meets = f.meets_other_frames.map(o => {
       const both = o.documents_with_members_of_both !== undefined ? o.documents_with_members_of_both : o.documents_carrying_both;
       // AD's brief to D2Dev of 2 Dec 2026, §3.2 (PENDING CD): the overlap as a
@@ -214,7 +228,7 @@
         ? `${memberDocs(f)} documents with at least one member concept, ${pct(f.share_of_corpus)} of the corpus; ${noOther(f)} of them have no member concept of another frame.`
         : `${memberDocs(f)} documents counted for this frame as pluralitie counted them before 30 November 2026, ${pct(f.share_of_corpus)} of the corpus. Open the analysis again for the current count.`}${f.no_distinguishing_concept ? ' No concept sets this frame apart on its own. The count is of documents carrying its placed concepts.' : ''}</p>
       ${groups}
-      ${pairs ? `<div class="pl-frame-sub">Concepts that travel together</div><ul class="pl-docs">${pairs}</ul>` : ''}
+      ${pairs ? `<div class="pl-frame-sub">Pairs that occur together more often than their prevalence predicts</div><ul class="pl-docs">${pairs}</ul>` : ''}
       ${meets || bridging ? `<div class="pl-frame-sub">Where it meets the other frames</div><ul class="pl-docs">${bridging}${meets}</ul>` : ''}
       ${docs ? `<div class="pl-frame-sub">Documents to read first</div><ul class="pl-docs">${docs}</ul>` : ''}
     </div>`;
