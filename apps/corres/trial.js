@@ -43,19 +43,19 @@
   function tip(id, vars) {
     const t = tipText(id, vars); if (!t) return '';
     const h = HV[id]; const link = C.articlesBase && h.link ? ` data-link="${esc(C.articlesBase + h.link)}"` : '';
-    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(t)}"${link}>?</button>`;
+    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(t)}"${link}></button>`;
   }
   // A hover from the glossary alone, where a string's own hover needs a value
   // only each concept has (p5.frame.diffuse's {failed test}).
   function glossTip(slug) {
     const g = GL[slug]; if (!g) return '';
     const link = C.articlesBase ? ` data-link="${esc(C.articlesBase + slug)}"` : '';
-    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(g.hover)}"${link}>?</button>`;
+    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(g.hover)}"${link}></button>`;
   }
   // A hover whose text the engine builds: the academic form of a plain
   // sentence (AD note of 16 Nov §2.1).
   function rawTip(text, link) {
-    return text ? `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(text)}"${link ? ` data-link="${esc(link)}"` : ''}>?</button>` : '';
+    return text ? `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(text)}"${link ? ` data-link="${esc(link)}"` : ''}></button>` : '';
   }
   // Trial brief v1.2 §2.2 (F1, F16): a count with its noun in the right
   // number, and a time the engine recorded in UTC shown in the researcher's own.
@@ -469,7 +469,11 @@
     }
   }
   const STEP_LINES = [['declare', 'Reading how your file is set up'], ['binarise', 'Deciding what counts as \'present\''], ['admit', 'Setting aside documents and concepts that can\'t say anything about co-occurrence'], ['first_view', 'Drawing the first view'],
-    ['associate', 'Measuring how far concepts appear together beyond what their frequencies predict'], ['stability', 'Splitting the corpus in half, many times, to find the groups that keep reappearing'], ['covariates', 'Relating each frame to the document details, to see who voices it'], ['structure', 'Reading the inside of each frame: which concepts mark it out, which sit between frames'], ['pairs', 'Recording any specific pairs you asked about']];
+    ['associate', 'Measuring how far concepts appear together beyond what their frequencies predict'], ['stability', 'Splitting the corpus in half, many times, to find the groups that keep reappearing'], ['covariates', 'Relating each frame to the document details, to see who voices it'], ['structure', 'Reading the inside of each frame: which concepts set it apart, which are drawn towards another']];
+  // AD's Addendum 2 of 3 Dec 2026, A3: no researcher can name a pair in this
+  // version (no field for one; nothing reaches step 7), so the step isn't shown,
+  // nor its running line. A1: "set it apart", "drawn towards" (PENDING CD).
+  const HIDDEN_LINE = /^Recording any specific pairs/;
   let fvDrawnFor = null;
   // The first view and the step lines, from the run's state: drawn as a live
   // run proceeds, and again whole when a stored result is opened at page 4.
@@ -485,7 +489,7 @@
     }
     const t = run.timings || {};
     $('#p4-lines').innerHTML = STEP_LINES.filter(([k]) => t[k] != null).map(([k, l]) => `<li class="done">${esc(l)}: ${fmtS(t[k])}${tip('p4.line.' + k)}</li>`).join('')
-      + (run.running && run.running.line ? `<li>${esc(String(run.running.line).replace(/\.$/, ''))}…</li>` : '');
+      + (run.running && run.running.line && !HIDDEN_LINE.test(String(run.running.line)) ? `<li>${esc(String(run.running.line).replace(/\.$/, ''))}…</li>` : '');
     if (!busy && frames && frames.defaults) renderDefaults();
   }
   function renderDefaults() {
@@ -548,11 +552,16 @@
     if (f.b6_caution) $('#p5-tier').innerHTML += `<br><span class="tr-small">The two grouping methods agree only weakly, so where a concept sits depends partly on how the grouping is done.</span>${tip('p6.review.grouping.ari')}`;
     // A run started by a change after the first stop (AD note of 16 Nov §1.2).
     if (f.variation) $('#p5-tier').innerHTML += `<br><span class="tr-small">This run is a variation of run ${esc(f.variation.of)}: ${esc(f.variation.label.toLowerCase())}. Chosen after the first stop, so its results are exploratory.</span>`;
+    // AD's Addendum 2 of 3 Dec 2026, A2: each card is headed "Frame A (F1)", as
+    // in pluralitie and the reviewer's report; the name the researcher gives
+    // it follows, in its own box.
+    const letterOf = Object.fromEntries(f.frames.map((fr) => fr.id).sort().map((id, i) => [id, `Frame ${'ABCDEFGHIJKLMNOP'[i]}`]));
     $('#p5-table').innerHTML = f.frames.map((fr) => `<div class="tr-frame">
-      <input class="tr-name" data-frame="${esc(fr.id)}" value="${esc(fr.name)}" aria-label="Frame name"/> <span class="tr-small">${esc(fr.tier_statement || fr.tier)}</span>${tip('p5.frame.tier')}
+      <h3 class="tr-frame-head">${esc(letterOf[fr.id])} (${esc(fr.id)})</h3>
+      <input class="tr-name" data-frame="${esc(fr.id)}" value="${esc(fr.name)}" aria-label="Your name for ${esc(letterOf[fr.id])}"/> <span class="tr-small">${esc(fr.tier_statement || fr.tier)}</span>${tip('p5.frame.tier')}
       ${fr.relabelled ? `<div class="tr-small">This isn't a frame within any one kind of document: it appears only when the kinds are pooled (${esc(fr.relabelled)}). It marks a difference between them.${tip('p5.frame.relabelled')}</div>` : ''}
-      <div class="k">Marks this frame out${tip('p5.frame.distinguishing')}</div><div>${fr.distinguishing_note ? `<span class="tr-small">${esc(fr.distinguishing_note)}</span>` : concepts(fr.distinguishing)}</div>
-      <div class="k">Shared with another frame${tip('p5.frame.bridging')}</div><div>${concepts(fr.bridging_candidates, true)}</div>
+      <div class="k">Sets this frame apart${tip('p5.frame.distinguishing')}</div><div>${fr.distinguishing_note ? `<span class="tr-small">${esc(fr.distinguishing_note)}</span>` : concepts(fr.distinguishing)}</div>
+      <div class="k">Drawn towards another frame${tip('p5.frame.bridging')}</div><div>${concepts(fr.bridging_candidates, true)}</div>
       <div class="k">Weakly placed${glossTip('distinguishing-bridging-diffuse')}</div><div>${concepts(fr.diffuse, false, true)}</div>
       ${fr.method_contingent.length ? `<div class="k">Depends on the grouping method${tip('p5.frame.contingent')}</div><div>${concepts(fr.method_contingent)}</div>` : ''}
       ${fr.outside_support.length ? `<div class="k">Too rare or too common to say anything${tip('p5.frame.outside')}</div><div>${concepts(fr.outside_support)}</div>` : ''}

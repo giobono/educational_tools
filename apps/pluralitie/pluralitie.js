@@ -135,12 +135,19 @@
     sets_apart: 'what sets it apart', meets: 'where it meets the other frames', questions: 'the questions',
     cautions: 'what the evidence cannot support' };
   const points = n => `${n} point${n === 1 ? '' : 's'} flagged`;
+  // AD's Addendum 2 of 3 Dec 2026, B4: the points to check one by one, first;
+  // the notes on wording in one line (the server's). PENDING CD.
+  const pointsOf = fid => (((session.flags || {})[fid]) || []).filter(fl => (fl.kind || 'point') === 'point');
+  const wordingOf = fid => (((session.flags || {})[fid]) || []).filter(fl => fl.kind === 'wording');
+  const nOf = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   function checkBox(fid) {
-    const flags = ((session.flags || {})[fid]) || [];
-    const items = flags.map(fl => `<li><strong>${esc(fl.rule_plain)}</strong>, in ${esc(FIELD_PLAIN[fl.field] || fl.field)}: ${esc(fl.why)} <q>${esc(fl.quote)}</q></li>`).join('');
-    return `<div class="pl-check${flags.length ? ' pl-check-flagged' : ''}" id="check-${esc(fid)}">
-      <strong>The check on the model's draft: ${flags.length ? points(flags.length) : 'no points flagged'}</strong>
+    const pts = pointsOf(fid), words = wordingOf(fid);
+    const items = pts.map(fl => `<li><strong>${esc(fl.rule_plain)}</strong>, in ${esc(FIELD_PLAIN[fl.field] || fl.field)}: ${esc(fl.why)} <q>${esc(fl.quote)}</q></li>`).join('');
+    const wordLine = words.length ? ((session.wording_lines || {})[fid] || `${nOf(words.length, 'note')} on wording.`) : '';
+    return `<div class="pl-check${pts.length ? ' pl-check-flagged' : ''}" id="check-${esc(fid)}">
+      <strong>The check on the model's draft: ${pts.length ? `${nOf(pts.length, 'point')} to check` : 'nothing to check'}${words.length ? `, and ${nOf(words.length, 'note')} on wording` : ''}</strong>
       ${items ? `<ul>${items}</ul>` : ''}
+      ${wordLine ? `<p class="pl-wording">Wording: ${esc(wordLine)}</p>` : ''}
       <p class="pl-aside">pluralitie checked the model's draft against CorRes's figures before showing it. Nothing has been corrected: read these points before you accept the definition or rewrite it.</p>
     </div>`;
   }
@@ -195,6 +202,17 @@
     return (f.strongest_pairs || []).filter(p => (p.residual || 0) > 0)
       .sort((a, b) => (b.residual - a.residual) || (b.documents_with_both - a.documents_with_both));
   }
+  // AD's Addendum 1 of 3 Dec 2026, §1: the server's selection of pairs (enough
+  // to make sense of the frame; a pair below the run's support minimum is
+  // marked). A session opened before it shows what it holds, unmarked.
+  function shownOf(f) {
+    if (f.pairs_shown) return f.pairs_shown;
+    return { shown: pairsOf(f).slice(0, 8), no_positive_pair: [], floor: 10 };
+  }
+  // PENDING CD: AD's words (§1 items 5 and 8).
+  const fewMark = floor => `found together in fewer than ${floor} documents: too few to carry a claim; read with care.`;
+  const selectionLine = floor => `A selection: the pairs found together in at least ${floor} documents, highest residual first, `
+    + `with fewer-document pairs only where needed so each concept that sets the frame apart appears. Every pair is in the report you download.`;
   // Rows 2 and 3: each concept with CorRes's own reason for its class, and its
   // share said as a share of documents. PENDING CD.
   function conceptItem(m) {
@@ -208,8 +226,13 @@
       ? `<div class="pl-frame-sub">${esc(CLASS_LABEL[cls])} — ${by(cls).length}</div><ul class="pl-docs pl-concepts">${by(cls).map(conceptItem).join('')}</ul>` : '').join('');
     // PENDING AD/CD (P15): the lift line is left out (OD's brief of 30 Nov 2026
     // §1.7); P15 stays (AD close of 3 Dec, D1) and waits for wording.
-    const pairs = pairsOf(f).slice(0, 4).map(p =>
-      `<li><span class="pl-doc-id">${esc(p.concepts[0])} + ${esc(p.concepts[1])}</span><span class="pl-doc-score">residual ${p.residual} · together in ${p.documents_with_both} documents</span></li>`).join('');
+    const sel = shownOf(f);
+    const pairs = sel.shown.map(p =>
+      `<li${p.few ? ' class="pl-few"' : ''}><span class="pl-doc-id">${esc(p.concepts[0])} + ${esc(p.concepts[1])}</span><span class="pl-doc-score">residual ${p.residual} · together in ${p.documents_with_both} documents</span>${p.few ? `<div class="pl-basis">${esc(fewMark(sel.floor))}</div>` : ''}</li>`).join('')
+      + sel.no_positive_pair.map(c => `<li><span class="pl-doc-id">${esc(c)}</span><span class="pl-doc-score">has no pair that occurs more often than prevalence predicts.</span></li>`).join('');
+    const pairsNote = sel.shown.length
+      ? `<p class="pl-aside">${esc(selectionLine(sel.floor))}</p>`
+      : `<p class="pl-aside">No pair in this frame occurs together more often than prevalence predicts.</p>`;
     const meets = f.meets_other_frames.map(o => {
       const both = o.documents_with_members_of_both !== undefined ? o.documents_with_members_of_both : o.documents_carrying_both;
       // AD's brief to D2Dev of 2 Dec 2026, §3.2 (PENDING CD): the overlap as a
@@ -228,7 +251,7 @@
         ? `${memberDocs(f)} documents with at least one member concept, ${pct(f.share_of_corpus)} of the corpus; ${noOther(f)} of them have no member concept of another frame.`
         : `${memberDocs(f)} documents counted for this frame as pluralitie counted them before 30 November 2026, ${pct(f.share_of_corpus)} of the corpus. Open the analysis again for the current count.`}${f.no_distinguishing_concept ? ' No concept sets this frame apart on its own. The count is of documents carrying its placed concepts.' : ''}</p>
       ${groups}
-      ${pairs ? `<div class="pl-frame-sub">Pairs that occur together more often than their prevalence predicts</div><ul class="pl-docs">${pairs}</ul>` : ''}
+      <div class="pl-frame-sub">Pairs that occur together more often than their prevalence predicts</div>${pairs ? `<ul class="pl-docs">${pairs}</ul>` : ''}${pairsNote}
       ${meets || bridging ? `<div class="pl-frame-sub">Where it meets the other frames</div><ul class="pl-docs">${bridging}${meets}</ul>` : ''}
       ${docs ? `<div class="pl-frame-sub">Documents to read first</div><ul class="pl-docs">${docs}</ul>` : ''}
     </div>`;
@@ -259,7 +282,7 @@
       <div class="pl-frame-head"><h3 class="pl-frame-name">${esc(heading(f, d.name || draft.name || f.name))}</h3>
         <span class="pl-by">${esc(SET_BY[d.by] || d.by || '')}</span></div>
       <p class="pl-definition">${esc(d.definition || '')}</p>
-      ${Object.keys(draft).length ? `<p class="pl-check-note"><a href="#check-${esc(f.id)}">${((session.flags || {})[f.id] || []).length ? `The check flagged ${points(((session.flags || {})[f.id] || []).length).replace(' flagged', '')} in the model's draft` : "The check flagged nothing in the model's draft"}</a>, listed below it.</p>` : ''}
+      ${Object.keys(draft).length ? `<p class="pl-check-note"><a href="#check-${esc(f.id)}">${pointsOf(f.id).length ? `The check found ${nOf(pointsOf(f.id).length, 'point')} to check in the model's draft` : "The check found nothing to check in the model's draft"}</a>, listed below it.</p>` : ''}
       ${earlier}
       <details class="pl-edit"><summary>Rewrite this definition yourself</summary>
         <input class="pl-input pl-edit-name" data-frame="${esc(f.id)}" maxlength="80" type="text" value="${esc(d.name || f.name)}"/>

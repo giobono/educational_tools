@@ -243,3 +243,7 @@ textarea.pl-input { width: 100%; line-height: 1.5; resize: vertical; }
 /* AD's brief to D2Dev of 3 Dec 2026 v1.1, §2 row 2: CorRes's reason for each class. */
 .pl-basis { flex-basis: 100%; font-size: .78rem; color: var(--ink-mid); margin-top: .15rem; }
 .pl-concepts li { flex-wrap: wrap; }
+
+/* AD's Addendum 1 §1 and Addendum 2 B4 (3 Dec 2026). */
+.pl-few .pl-doc-id, .pl-few .pl-doc-score { opacity: .75; }
+.pl-wording { font-size: .8rem; color: var(--ink-mid); margin: .3rem 0 0; }
