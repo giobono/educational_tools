@@ -13,13 +13,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202612031400"></script>
+<script src="/edu_common.js?v=202612041200"></script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612031400"></script>
+  <script src="/apps/common/metering_strings.js?v=202612041200"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
-  <script src="/apps/common/metering.js?v=202612031100"></script>
+  <script src="/apps/common/metering.js?v=202612041200"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'sanzognie' }));</script>
   <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
@@ -218,7 +218,7 @@ async function loadCheckpoint(file) {
       checkpointZone.appendChild(cb);
     }
     checkReady();
-  } catch (err) { showError('Could not load checkpoint: ' + err.message); }
+  /* AD's Addendum 3 of 4 Dec 2026, §3.1 (PENDING CD): no exception text on the page. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that checkpoint file. Check it's one sanzognie saved, then try again."); }
 }
 
 function parseCheckpointCSV(text) {
@@ -313,7 +313,7 @@ async function loadTypology(file) {
       typologyZone.appendChild(cb);
     }
     checkReady();
-  } catch (err) { showError('Could not load typology: ' + err.message); }
+  /* AD's Addendum 3 of 4 Dec 2026, §3.1 (PENDING CD): no exception text on the page. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that typology file. Check it's the list gioianie gave you, then try again."); }
 }
 
 // A typology that is still gioianie's candidate list, taken forward without
@@ -456,17 +456,17 @@ function checkReady() {
 // items 2, 3 and 6, §2.3). PENDING CD: item 2's and 3's lines are AD's
 // drafts; the other two are D2Dev's. Each names its file and its reason.
 const SZ_LINES = {
-  coding_too_long:       "sanzognie couldn't code {file}: the answer was too long to finish. It wasn't charged twice. Try it again.",
+  coding_too_long:       "sanzognie couldn't code {file}: the answer was too long to finish. You weren't charged for it. Try it again.",
   coding_parse_failed:   "sanzognie couldn't code {file}: its answer couldn't be read. Try it again.",
   coding_upstream_error: "sanzognie couldn't code {file}: the service didn't answer. Try it again.",
-  not_reached:           "{file}: not coded. This project's allowance is used.",
+  not_reached:           "{file}: not coded. Your allowance for this month is used.",
 };
 // The reason alone, for the coded matrix's header (§2.3.4).
 const SZ_REASONS = {
   coding_too_long: 'the answer was too long to finish',
   coding_parse_failed: "its answer couldn't be read",
   coding_upstream_error: "the service didn't answer",
-  not_reached: "this project's allowance is used",
+  not_reached: "your allowance for this month is used",
 };
 function szName(docId) { const d = corpusDocs.find(x => x.id === docId); return d ? d.name : docId; }
 function szLine(code, docId) { return (SZ_LINES[code] || SZ_LINES.coding_upstream_error).replace('{file}', szName(docId)); }
@@ -647,7 +647,7 @@ async function runCoding(opts = {}) {
       }
     }
     // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
-    if (!window.ArtieMetering.handled(err)) showError(`sanzognie stopped while coding: ${err.message}`);
+    if (!window.ArtieMetering.handled(err)) showError(`sanzognie stopped while coding: ${window.plainError(err)}`);
   }
 }
 
@@ -659,7 +659,7 @@ function renderLeftOut(leftOut) {
   const box = document.getElementById('sz-leftout');
   if (!leftOut || !leftOut.length) { box.innerHTML = ''; return; }
   const longer = leftOut.some(x => x.code === 'coding_too_long');
-  box.innerHTML = `<div class="sz-leftout"><p><strong>${leftOut.length} document${leftOut.length === 1 ? ' was' : 's were'} not coded.</strong></p>
+  box.innerHTML = `<div class="sz-leftout"><p><strong>sanzognie couldn't process ${leftOut.length} of your documents</strong></p><p>Nothing is wrong with the rest of your work. Choose below what to do with these.</p>
     <ul>${leftOut.map(x => `<li>${escHtml(szLine(x.code, x.doc_id))}</li>`).join('')}</ul>
     <button class="dtm-btn" id="sz-retry">Try ${leftOut.length === 1 ? 'it' : 'them'} again</button></div>`;
   document.getElementById('sz-retry').onclick = () => runCoding({ only: leftOut.map(x => x.doc_id), longer });

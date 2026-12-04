@@ -35,7 +35,7 @@ def test_add1_the_selection_its_marks_and_its_line(tmp_path):
     assert "telecommunications + evacuation residual 3.159 · together in 7 documents found together in fewer than 10 documents: too few to carry a claim; read with care." in t
     assert "local knowledge + mental health residual 2.276 · together in 11 documents" in t
     assert "road access has no pair that occurs more often than prevalence predicts." in t
-    assert "A selection: the pairs found together in at least 10 documents" in t and "Every pair is in the report you download." in t
+    assert "The pairs that best show this frame" in t and "All pairs are in the report." in t
 
 
 def test_add1_no_pair_at_all_is_said_plainly(tmp_path):

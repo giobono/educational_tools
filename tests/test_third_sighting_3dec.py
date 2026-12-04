@@ -84,10 +84,10 @@ def test_headings_carry_both_names_and_lines_use_the_letter(tmp_path):
     assert h2 == "Frame B (F2)"
     assert letter == "Frame A"
     # Since AD's Addendum 2 (B4): points to check, counted apart from wording notes.
-    assert "The check on the model's draft: 1 point to check" in flagged and "pl-check-flagged" in flagged
+    assert "1 point to check, and 0 notes on wording." in flagged and "pl-check-flagged" in flagged
     assert "in the discussion" in flagged and "&lt;b&gt;" in flagged      # quoted, escaped, not rewritten
     assert "Nothing has been corrected" in flagged
-    assert "nothing to check" in clean
+    assert "0 points to check, and 0 notes on wording." in clean
 
 
 def test_the_check_is_shown_beside_each_draft_with_ads_sentence():
@@ -107,7 +107,9 @@ def test_every_changed_script_has_a_new_version():
                  "apps/corres/index.html"):
         html = (ROOT / page).read_text(encoding="utf-8")
         # 3 Dec or later: a later brief bumps these again (202612031400, v1.1).
-        assert "metering.js?v=202612031100" in html and "metering_strings.js?v=2026120314" in html, page
+        # Bumped again by later briefs (Addendum 3 of 4 Dec: 202612041200); never the 2 Dec version.
+        assert "metering.js?v=202612021900" not in html and "metering_strings.js?v=202612021900" not in html, page
+        assert "metering.js?v=2026120" in html and "metering_strings.js?v=2026120" in html, page
     # Bumped again by later briefs the same day (202612031400, 202612032100).
-    assert "pluralitie.js?v=20261203" in PL_HTML and "pluralitie.css?v=20261203" in PL_HTML
+    assert "pluralitie.js?v=2026120" in PL_HTML and "pluralitie.css?v=2026120" in PL_HTML
     assert "pluralitie.js?v=202612031100" not in PL_HTML

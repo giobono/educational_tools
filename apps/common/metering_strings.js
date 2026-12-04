@@ -70,12 +70,12 @@ window.ARTIE_STRINGS = {
   // "safe" sentence, is shown only when the stop kept finished work, where
   // it is true (ruling 2.1.1).
   S7: {
-    heading:      'There isn\'t enough allowance left in this project for this {app} task.',
+    heading:      'There isn\'t enough of your allowance left for this {app} task.',      // CD, 4 Dec, D3
     body:         'Your allowance resets on {reset_date}.',
     safe:         'Everything you\'ve already finished is safe.',               // [AD] D3; only when something was kept
     partial_link: 'Download a record of the task so far',                     // OD notice of 19 Nov; only when a task kept something
-    topup:        'Need more now? Add use to this project, from A$10.',      // CD, 26 Nov; shown only while top-ups are enabled
-    topup_button: 'Add use',                                                  // opens S19
+    topup:        'Need more now? Top up, from A$10.',                       // CD, 4 Dec, D3; shown only while top-ups are enabled
+    topup_button: 'Top up',                                                   // CD, 4 Dec, D2; opens S19
     team:         'Working with a team or an institution? Contact us.',
   },
   // S8 — the stop: the member's share is used (402 allowance_exhausted, scope member)
@@ -100,8 +100,10 @@ window.ARTIE_STRINGS = {
   S16: {
     title:        'Your account',
     projects:     'Your projects',
-    project_line: '{project}: {pct}% of this month\'s allowance used · resets {reset_date}',
-    my_use:       'Your use this month: {my_pct}% of {project}\'s allowance',
+    // CD's handoff of 4 Dec, D2: the share once, as the person's own allowance.
+    project_line: '{project}',
+    my_use:       'Your allowance this month: {my_pct}% used.',
+    default_project: 'My {app} project',                                      // in place of "Standard"
     signout:      'Sign out',
   },
   // S17 — a project with no allowance this month and no bought use
@@ -112,7 +114,7 @@ window.ARTIE_STRINGS = {
   // the allowance is per person, as the code is, so "{project}'s allowance" is
   // wrong. CD rewords it; the model is not changed.
   S18: {
-    text:           'This run uses {project}\'s allowance.',
+    text:           'This run belongs to {project}.',                         // CD, 4 Dec, D2
     change_project: 'Change project',
   },
   // S19 — the purchase screen, from S7's Add use and the account panel
@@ -132,7 +134,7 @@ window.ARTIE_STRINGS = {
   // restart-sweep brief of 25 Nov 2026, §3.4). CD, given by Geoff in chat as
   // CD's human half, 26 Nov 2026.
   // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
-  S21: { text: '{app} stopped. Changes to background processes require you to retry. We apologise for the inconvenience.' },
+  S21: { text: '{app} stopped because our service restarted. Please start the task again.' },   // CD, 4 Dec, D7
   // S22 — a free project's typology is over the concept limit (402
   // free_concept_limit from sanzognie; shown by gioianie after Phase 1).
   // AD's draft, brief to D2Dev of 2 Dec 2026 §4 (PENDING CD); it replaces

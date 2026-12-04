@@ -63,10 +63,14 @@
 // generic parse failure, or worse, silently produce an incomplete-but-
 // valid-looking result. Now raised loudly with its own code; this is the
 // researcher-facing translation of it.
+// AD's Addendum 3, §3.1 (PENDING CD): the line for a failure that has no plain
+// line of its own.
+const CR_TASK_FAILED = "This couldn't finish. Please try again; if it happens again, write to info@ebono.au.";
 const CR_FRIENDLY_ERROR_MESSAGES = {
   service_at_capacity: 'The service is temporarily at capacity. Please try again in a few minutes.',
   rate_limit_exceeded: 'Too many requests right now — please wait a moment and try again.',
-  response_truncated: 'The response was too large to complete in one step. This usually means the corpus or document set is too large for the current limits — try a smaller batch, or flag this to the project team.',
+  // §3.1: an answer that ran too long isn't charged (rule 10 of 3 Dec). PENDING CD.
+  response_truncated: "The answer ran too long to finish. You weren't charged. Try again.",
 };
 
 // CD's text takes over where it exists (apps/common/metering_strings.js, S9
@@ -92,8 +96,13 @@ async function _crParseApiError(res) {
     detail = body?.detail?.message || body?.error?.message || detail;
   } catch (_) { /* keep statusText */ }
 
+  // AD's Addendum 3 of 4 Dec 2026, §3.1: no provider or exception text, and no
+  // "API error 500", reaches the page. The server's own plain sentence (its
+  // `message`, below 500) is shown; anything else goes to the console.
   const friendly = _crFriendly(code);
-  const error = new Error(friendly || `API error ${res.status}: ${detail}`);
+  const ours = res.status < 500 && typeof detail === 'string' && detail !== res.statusText ? detail : null;
+  if (!friendly && !ours) console.error('request failed', res.status, code, detail);
+  const error = new Error(friendly || ours || CR_TASK_FAILED);
   error.code = code;
   error.status = res.status;
   error.scope = body?.detail?.scope;
@@ -297,9 +306,24 @@ window.pollTask = async function pollTask(appId, taskId, opts = {}) {
 // (below) calls this directly when translating a failed task into the
 // Error it throws, so every caller gets the same graceful text
 // regardless of which path (direct endpoint vs task polling) produced it.
+// AD's Addendum 3 of 4 Dec 2026, §3.1: a failed task shows a plain line chosen
+// by its code, or the server's line marked `plain`, never the provider's or an
+// exception's text (`detail`), which goes to the console. It was the cause of
+// "Response truncated at 12288 output tokens …" on the walk of 4 Dec.
+// AD's Addendum 3, §3.1: what a stop line may say about an error. A server
+// error (one with a code) is already plain; anything else (an exception in the
+// page's own code) is said as the generic line, its text to the console.
+window.plainError = function plainError(err) {
+  if (err && err.code && err.message) return err.message;
+  console.error(err);
+  return CR_TASK_FAILED;
+};
+
 window.friendlyTaskError = function friendlyTaskError(taskError) {
-  if (!taskError) return 'An unknown error occurred.';
-  return _crFriendly(taskError.code) || taskError.detail || taskError.message || 'An unknown error occurred.';
+  if (!taskError) return CR_TASK_FAILED;
+  const line = _crFriendly(taskError.code) || taskError.plain;
+  if (!line) console.error('task failed', taskError.code, taskError.detail || taskError.message);
+  return line || CR_TASK_FAILED;
 };
 
 

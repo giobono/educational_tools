@@ -166,7 +166,7 @@ def test_the_small_strings_are_cds():
                  "or keep talking to leave it as it is",                                     # P24
                  "Drafting a reply…",                                                        # P26
                  "Draft all the definitions again",                                          # P27
-                 "That pluralitie task didn't finish: ${err.message}",                       # P28, with its app (2 Dec)
+                 "That pluralitie task didn't finish: ${window.plainError(err)}",                       # P28, with its app (2 Dec)
                  "We can't reach the service right now. Please try again in a few minutes."]:   # P29
         assert text in js, text
     for gone in ("Thinking…", "That did not complete", "There is a connection issue",

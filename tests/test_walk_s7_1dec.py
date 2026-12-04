@@ -18,7 +18,7 @@ stood, where each failed.
 """
 from tests.test_paid_tier_b3_screens import STRINGS, _page, _project, _text
 
-D3 = "There isn't enough allowance left in this project for this sanzognie task."
+D3 = "There isn't enough of your allowance left for this sanzognie task."
 SAFE = "Everything you've already finished is safe."
 
 

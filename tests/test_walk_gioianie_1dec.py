@@ -44,8 +44,8 @@ def test_phase_1_asks_before_going_on_without_a_failed_document(tmp_path):
     r = _page(tmp_path, "apps/gioianie/index.html", f"showIncomplete({LEFT}, 6);",
               "JSON.stringify(made['gi-decision'].innerHTML)")
     t = r.replace("&#39;", "'")
-    assert "1 document could not be processed." in t and "Nothing has been consolidated yet." in t
-    assert "gioianie couldn't read doc-02.txt: the answer was too long to finish. It wasn't charged twice." in t
+    assert "gioianie couldn't process 1 of your documents" in t and "Nothing has been consolidated yet." in t
+    assert "gioianie couldn't read doc-02.txt: the answer was too long to finish. You weren't charged for it." in t
     assert 'id="gi-retry"' in t and 'id="gi-go-on"' in t
     assert "error" not in t.lower()
 
@@ -68,8 +68,8 @@ def test_the_saturation_check_names_each_document_it_could_not_check(tmp_path):
     r = _page(tmp_path, "apps/gioianie/gioianie_iterate.html", f"showSatLeftOut({left});",
               "JSON.stringify(made['gi-sat-leftout'].innerHTML)")
     t = r.replace("&#39;", "'")
-    assert "2 documents were not checked." in t
-    assert "gioianie couldn't check doc-03.txt: the answer was too long to finish. It wasn't charged twice." in t
+    assert "gioianie couldn't process 2 of your documents" in t
+    assert "gioianie couldn't check doc-03.txt: the answer was too long to finish. You weren't charged for it." in t
     assert "gioianie couldn't check doc-06.txt: its answer couldn't be read." in t
     assert 'id="gi-sat-retry"' in t
 

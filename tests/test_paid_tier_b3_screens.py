@@ -76,7 +76,7 @@ def test_the_new_strings_are_cds_verbatim():
     s = STRINGS.read_text(encoding="utf-8")
     for text in [
         "This project has no allowance this month. Contact us to get started.",
-        "This run uses {project}\\'s allowance.",
+        "This run belongs to {project}.",
         "Change project",
         "Add use to this project",
         "Choose a pack. It\\'s added to {project} and used after this month\\'s free allowance. Bought use lasts 12 months.",
@@ -85,7 +85,7 @@ def test_the_new_strings_are_cds_verbatim():
         "Thank you. A${pack_aud} of use has been added to {project}.",
         "No payment was taken.",
         "This month\\'s free allowance is used. Bought use: {bought_pct}% remaining · lasts until {expiry_date}",
-        "Need more now? Add use to this project, from A$10.",
+        "Need more now? Top up, from A$10.",
     ]:
         assert text in s, text
     assert "{topup_aud}" not in s.split("window.ARTIE_STRINGS")[1]
@@ -119,7 +119,7 @@ def test_r1_uploads_withheld_once_the_free_allowance_is_spent_with_nothing_bough
 
 def test_s18_names_the_project_a_run_charges(tmp_path):
     r = _page(tmp_path, _project())
-    assert "This run uses Standard's allowance." in _text(r["run"]).replace("&#39;", "'")
+    assert "This run belongs to My sanzognie project." in _text(r["run"]).replace("&#39;", "'")
     assert "Change project" in _text(r["run"])
 
 
@@ -129,10 +129,10 @@ def test_with_top_ups_off_there_is_no_purchase_path(tmp_path):
     then = ("window.ArtieMetering.handled({ code: 'allowance_exhausted', scope: 'project' });"
             "window.ArtieMetering.openBuy();")
     r = _page(tmp_path, _project(), then=then)
-    assert "Add use" not in _text(r["panel"]) and "Need more now" not in _text(r["panel"])
+    assert "Top up" not in _text(r["panel"]) and "Need more now" not in _text(r["panel"])
     assert "Continue to payment" not in _text(r["panel"])
     r = _page(tmp_path, _project(), then="document.getElementById('artie-account-btn').onclick();")
-    assert "Add use" not in _text(r["account"])
+    assert "Top up" not in _text(r["account"])
     assert r["posted"] == []
 
 
@@ -141,7 +141,7 @@ def test_with_top_ups_off_there_is_no_purchase_path(tmp_path):
 def test_with_top_ups_on_s7_offers_add_use_and_s19_lists_the_packs(tmp_path):
     r = _page(tmp_path, _project(), topups=True,
               then="window.ArtieMetering.handled({ code: 'allowance_exhausted', scope: 'project' });")
-    assert "Need more now? Add use to this project, from A$10." in _text(r["panel"])
+    assert "Need more now? Top up, from A$10." in _text(r["panel"])
     assert 'id="artie-topup-btn"' in r["panel"] and "hidden" not in r["panel"].split("artie-topup")[1][:20]
     r = _page(tmp_path, _project(), topups=True, then="window.ArtieMetering.openBuy();")
     t = _text(r["panel"]).replace("&#39;", "'")
@@ -151,7 +151,7 @@ def test_with_top_ups_on_s7_offers_add_use_and_s19_lists_the_packs(tmp_path):
         assert f"A${aud} (including GST)" in t
     assert "Continue to payment" in t
     r = _page(tmp_path, _project(), topups=True, then="document.getElementById('artie-account-btn').onclick();")
-    assert "Add use" in _text(r["account"])
+    assert "Top up" in _text(r["account"])
 
 
 def test_continue_sends_only_the_pack_and_goes_to_stripe(tmp_path):
@@ -183,7 +183,7 @@ def test_a_task_interrupted_by_a_restart_shows_its_own_line_and_the_items_kept(t
     t = _text(r["panel"])
     # CD's words, given by Geoff in chat as CD's human half on 26 Nov 2026.
     # Led by the app's name since 2 Dec 2026 (AD's brief of that day, §2 row 2).
-    assert "sanzognie stopped. Changes to background processes require you to retry. We apologise for the inconvenience." in t
+    assert "sanzognie stopped because our service restarted. Please start the task again." in t
     assert "Download a record of the task so far" in t
     s = STRINGS.read_text(encoding="utf-8")
     assert "S21" not in s.split("UNFILLED: {")[1]             # written by CD, so no longer marked

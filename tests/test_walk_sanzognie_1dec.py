@@ -72,16 +72,16 @@ SETUP = ("addFiles([{ name: 'doc-1.txt', size: 1 }, { name: 'doc-2.txt', size: 1
 def test_a_document_left_out_is_named_with_its_reason_and_can_be_tried_again(tmp_path):
     r = _page(tmp_path, SETUP + "renderLeftOut([{ doc_id: 'DOC002_doc-2', code: 'coding_too_long' }]);",
               "JSON.stringify(made['sz-leftout'].innerHTML)")
-    assert ("sanzognie couldn&#39;t code doc-2.txt: the answer was too long to finish. It wasn&#39;t charged "
-            "twice. Try it again." in r) or ("sanzognie couldn't code doc-2.txt: the answer was too long to finish."
-                                             " It wasn't charged twice. Try it again." in r)
+    # CD's words of 4 Dec (C6): an answer that ran too long isn't charged.
+    assert ("sanzognie couldn&#39;t code doc-2.txt: the answer was too long to finish. You weren&#39;t charged "
+            "for it. Try it again." in r)
     assert 'id="sz-retry"' in r and "ERROR" not in r.upper().replace("ERROR-DISPLAY", "")
 
 
 def test_a_queued_document_after_a_stop_reads_not_coded(tmp_path):
     r = _page(tmp_path, "addFiles([{ name: 'doc-9.txt', size: 1 }]);",
               "JSON.stringify(szLine('not_reached', 'DOC001_doc-9'))")
-    assert r == "doc-9.txt: not coded. This project's allowance is used."
+    assert r == "doc-9.txt: not coded. Your allowance for this month is used."
 
 
 def test_a_partial_matrix_is_a_full_runs_csv_marked_partial_and_left_outs_are_not_zero_rows(tmp_path):
@@ -91,9 +91,9 @@ def test_a_partial_matrix_is_a_full_runs_csv_marked_partial_and_left_outs_are_no
     (dl,) = r
     assert dl["name"].startswith("CR_Phase3_DTM_Partial_1docs_")
     lines = dl["content"].split("\n")
-    assert "# Partial: the run stopped before every document was coded, because this project's allowance is used." in lines
+    assert "# Partial: the run stopped before every document was coded, because your allowance for this month is used." in lines
     assert "# Left out: doc-2.txt (the answer was too long to finish)" in lines
-    assert "# Not coded: 1 document (this project's allowance is used)" in lines
+    assert "# Not coded: 1 document (your allowance for this month is used)" in lines
     data = [l for l in lines if l and not l.startswith("#")]
     assert data[0].startswith("Doc_ID,Full_Filename,Extraction_Method")
     assert len(data) == 2 and data[1].startswith("DOC001_doc-1") and data[1].endswith(",2[?],0")
