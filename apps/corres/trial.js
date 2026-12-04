@@ -550,7 +550,7 @@
     $('#p5-tier').innerHTML = (!tiers.length || tiers.every((t) => t === 'descriptive'))
       ? (isUpload()
         ? 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The checks that test them take time to run. ' + (byMail()
-          ? 'If you\'d like them, write to info@ebono.au with the name of this run, and we\'ll run them and email you the results.'
+          ? `If you'd like them, write to ${checksMail()}, quoting this run: ${runName()}, and we'll run them and email you the results.`
           : 'If you\'d like them, ask, and we\'ll run them and email you the results.')
         : 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The chance check is the first item on the Firm up page.' + tip('p5.tier.descriptive'))
       : tiers.every((t) => t === tiers[0])
@@ -648,6 +648,13 @@
   // CD's handoff of 4 Dec, A9 and A10: until this server can send a request
   // (mail set up), the offer names info@ebono.au and no request button shows.
   function byMail() { return !(run && run.checks_by_request); }
+  // AD's Addendum 5 of 4 Dec 2026, §1: the offer by mail names the run, the
+  // address opens an email already headed with it, and the name is plain text
+  // a researcher can select and copy whole (CD's A9, with the name inserted).
+  function runName() { return `<b class="tr-runname">${esc(run.run_id)}</b>`; }
+  function checksMail() {
+    return `<a href="mailto:info@ebono.au?subject=${encodeURIComponent('CorRes checks: ' + run.run_id)}">info@ebono.au</a>`;
+  }
   async function renderAskP5() {
     const box = $('#p5-ask'); if (!box) return;
     if (!isUpload() || (byMail() && !asked())) { box.hidden = true; box.innerHTML = ''; return; }
@@ -717,7 +724,7 @@
     if (asked()) { signedInEmail().then((em) => askedSentence(box, em)); }
     else {
       box.innerHTML = byMail()
-        ? "<p>The checks test your frames against chance, under other settings and with a second grouping method. Write to info@ebono.au with the name of this run, and we'll run them for you and email you the results, with the records your reviewer will want.</p>"
+        ? `<p>The checks test your frames against chance, under other settings and with a second grouping method. Write to ${checksMail()}, quoting this run: ${runName()}, and we'll run them for you and email you the results, with the records your reviewer will want.</p>`
         : "<p>The checks test your frames against chance, under other settings and with a second grouping method. Ask, and we'll run them for you and email you the results, with the records your reviewer will want.</p>";
       if (!byMail()) askButton(box, 'p6-ask-btn');
     }
