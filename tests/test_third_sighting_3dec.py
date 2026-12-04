@@ -107,7 +107,9 @@ def test_every_changed_script_has_a_new_version():
                  "apps/corres/index.html"):
         html = (ROOT / page).read_text(encoding="utf-8")
         # 3 Dec or later: a later brief bumps these again (202612031400, v1.1).
-        assert "metering.js?v=202612031100" in html and "metering_strings.js?v=2026120314" in html, page
+        # Bumped again by later briefs (Addendum 3 of 4 Dec: 202612041200); never the 2 Dec version.
+        assert "metering.js?v=202612021900" not in html and "metering_strings.js?v=202612021900" not in html, page
+        assert "metering.js?v=2026120" in html and "metering_strings.js?v=2026120" in html, page
     # Bumped again by later briefs the same day (202612031400, 202612032100).
     assert "pluralitie.js?v=20261203" in PL_HTML and "pluralitie.css?v=20261203" in PL_HTML
     assert "pluralitie.js?v=202612031100" not in PL_HTML
