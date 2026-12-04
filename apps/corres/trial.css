@@ -150,3 +150,5 @@ table.tr-k td, table.tr-k th { border: 1px solid var(--rule, #ddd); padding: .15
 .tr-settings summary { cursor: pointer; color: var(--accent, #0a7ea4); }
 .tr-settings p { margin: .4rem 0 0; }
 .tr-stop .tr-stop-report { margin-top: .4rem; }
+/* AD's Addendum 5, §1: the run's name selects whole, as plain text. */
+.tr-runname { user-select: all; -webkit-user-select: all; font-weight: 600; }
