@@ -233,11 +233,16 @@
   new MutationObserver(() => { if (!state.signedIn || nothingAvailable()) gate(); })
     .observe(document.documentElement, { childList: true, subtree: true });
 
+  // CD's handoff of 4 Dec, D2: the default project reads "My {app} project",
+  // not "Standard". Display only; the account is unchanged.
+  function projectName(p) {
+    return p && p.name === 'Standard' ? fmt(str('S16.default_project'), { app: appName() }) : (p && p.name) || '';
+  }
   function vars(p) {
     return {
       pct: Math.round(p.used_pct || 0),
       reset_date: resetDate(p.resets_on),
-      project: p.name,
+      project: projectName(p),
       remaining: p.remaining != null ? Number(p.remaining).toFixed(0) : '—',
       allowance: p.allowance != null ? Number(p.allowance).toFixed(0) : '—',
     };
@@ -294,7 +299,7 @@
     if (!el) return;
     const p = currentProject();
     if (!state.signedIn || !p) { el.innerHTML = ''; return; }
-    el.innerHTML = `<p class="artie-run" role="note">${esc(fmt(str('S18.text'), { project: p.name }))}
+    el.innerHTML = `<p class="artie-run" role="note">${esc(fmt(str('S18.text'), { project: projectName(p) }))}
       <a href="#" id="artie-change-project">${esc(str('S18.change_project'))}</a></p>`;
     $('artie-change-project').onclick = (e) => { e.preventDefault(); state.accountOpen = true; renderBanner(); renderAccount(); };
   }
@@ -397,7 +402,7 @@
     if (!state.accountOpen || !state.account) { el.innerHTML = ''; return; }
     const a = state.account, ps = projects(), cur = currentProject();
     const lines = ps.map(p => `<li>${ps.length > 1
-      ? `<input type="radio" name="artie-project" value="${esc(p.id)}" ${cur && cur.id === p.id ? 'checked' : ''} aria-label="${esc(p.name)}">` : ''}
+      ? `<input type="radio" name="artie-project" value="${esc(p.id)}" ${cur && cur.id === p.id ? 'checked' : ''} aria-label="${esc(projectName(p))}">` : ''}
       <span>${esc(fmt(str('S16.project_line'), vars(p)))}</span></li>`).join('');
     // {my_pct}: the person's own use of the chosen project this period, as the
     // API computes it (`projects[].mine.used_pct`, D2Dev's Part B follow-up of
@@ -413,7 +418,7 @@
       <h3>${esc(str('S16.title'))}</h3>
       <div class="artie-technical">${esc((a.person && a.person.email) || '')}</div>
       <h4>${esc(str('S16.projects'))}</h4><ul>${lines}</ul>
-      ${cur ? `<p class="artie-my-use">${esc(fmt(str('S16.my_use'), { my_pct: myPct, project: cur.name }))}</p>` : ''}
+      ${cur ? `<p class="artie-my-use">${esc(fmt(str('S16.my_use'), { my_pct: myPct, project: projectName(cur) }))}</p>` : ''}
       ${cur && topupsOn() ? `<button type="button" class="cr-gate-action" id="artie-account-topup">${esc(str('S7.topup_button'))}</button>` : ''}
     </section>`;
     if (el.querySelectorAll) el.querySelectorAll('input[name="artie-project"]').forEach(r => { r.onchange = () => chooseProject(r.value); });

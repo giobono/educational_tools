@@ -39,7 +39,9 @@
     if (err && err.detail && err.detail.message) err.message = err.detail.message;
     if (err && err.code === 'not_your_run') { showError(err.message); return; }
     // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
-    showError(err && err.code ? `That pluralitie task didn't finish: ${err.message}`
+    // AD's Addendum 3, §3.1: a line that already names pluralitie stands alone.
+    if (err && /^pluralitie /.test(err.message || '')) { showError(err.message); return; }
+    showError(err && err.code ? `That pluralitie task didn't finish: ${window.plainError(err)}`
       : "We can't reach the service right now. Please try again in a few minutes.");
   }
 
@@ -145,7 +147,7 @@
     const items = pts.map(fl => `<li><strong>${esc(fl.rule_plain)}</strong>, in ${esc(FIELD_PLAIN[fl.field] || fl.field)}: ${esc(fl.why)} <q>${esc(fl.quote)}</q></li>`).join('');
     const wordLine = words.length ? ((session.wording_lines || {})[fid] || `${nOf(words.length, 'note')} on wording.`) : '';
     return `<div class="pl-check${pts.length ? ' pl-check-flagged' : ''}" id="check-${esc(fid)}">
-      <strong>The check on the model's draft: ${pts.length ? `${nOf(pts.length, 'point')} to check` : 'nothing to check'}${words.length ? `, and ${nOf(words.length, 'note')} on wording` : ''}</strong>
+      <strong>${nOf(pts.length, 'point')} to check, and ${nOf(words.length, 'note')} on wording.</strong>
       ${items ? `<ul>${items}</ul>` : ''}
       ${wordLine ? `<p class="pl-wording">Wording: ${esc(wordLine)}</p>` : ''}
       <p class="pl-aside">pluralitie checked the model's draft against CorRes's figures before showing it. Nothing has been corrected: read these points before you accept the definition or rewrite it.</p>
@@ -211,8 +213,8 @@
   }
   // PENDING CD: AD's words (§1 items 5 and 8).
   const fewMark = floor => `found together in fewer than ${floor} documents: too few to carry a claim; read with care.`;
-  const selectionLine = floor => `A selection: the pairs found together in at least ${floor} documents, highest residual first, `
-    + `with fewer-document pairs only where needed so each concept that sets the frame apart appears. Every pair is in the report you download.`;
+  // CD's handoff of 4 Dec, B1 (AD's draft).
+  const selectionLine = () => 'The pairs that best show this frame: every concept that sets it apart, in at least one pair. All pairs are in the report.';
   // Rows 2 and 3: each concept with CorRes's own reason for its class, and its
   // share said as a share of documents. PENDING CD.
   function conceptItem(m) {

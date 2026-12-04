@@ -354,7 +354,9 @@
     if (!lc) { $('#p3-marks').innerHTML = ''; return; }
     const cols = Object.keys(lc.columns).map((col) => `${esc(col)} (${lc.columns[col]})`).join(', ');
     if (!open) {
-      $('#p3-marks').innerHTML = `<p class="tr-small">${cnt(lc.count, 'cell')} marked low-confidence by sanzognie: ${lc.corrected || 0} corrected, the rest accepted as coded. This is recorded in the decision log.</p>`;
+      // CD's handoff of 4 Dec, A4 (AD's draft): the marked cells as a share of all of them.
+      const share = lc.total ? ` of ${lc.total.toLocaleString('en-AU')} cells (${Math.round(lc.count / lc.total * 100)}%) were` : ' cells were';
+      $('#p3-marks').innerHTML = `<p class="tr-small">${lc.total ? lc.count : cnt(lc.count, 'cell')}${lc.total ? share : ''} marked low-confidence by sanzognie: ${lc.corrected || 0} corrected, the rest accepted as coded. This is recorded in the decision log.</p>`;
       return;
     }
     $('#p3-marks').innerHTML = `<div class="tr-q"><p><strong>${cnt(lc.count, 'cell')} in your file ${lc.count === 1 ? 'was' : 'were'} marked low-confidence by sanzognie</strong>, in ${cols}. Each column stays a concept. Check each cell against its document: change the score where it is wrong, then accept the rest as coded. What you decide is recorded in the decision log.</p>
@@ -536,13 +538,20 @@
     renderSteps(current()); renderNext(current());
   }
   function concepts(list, withTarget, withFailed) { return list.length ? list.map((c) => esc(c.concept) + (withTarget && c.towards ? ` <span class="tr-small">(towards ${esc(c.towards)})</span>` : '') + (withFailed && (c.failed_test_plain || c.failed_test) ? ` <span class="tr-small">(${esc(c.failed_test_plain || c.failed_test)})</span>` : '')).join(', ') : '<span class="tr-small">none</span>'; }
+  // AD's Addendum 3, C3 (PENDING CD): "best" says among what: the run's own range.
+  function triedRange(f) {
+    const ks = (f.by_k || []).filter((r) => r.evaluated !== false).map((r) => r.k);
+    return ks.length ? `${Math.min(...ks)} to ${Math.max(...ks)}` : 'the numbers tried';
+  }
   function renderFrames() {
     const f = frames;
     // Trial brief v1.2 §2.1 (F5): the frames' own tiers, listed when they differ.
     const tiers = f.frames.map((fr) => fr.tier);
     $('#p5-tier').innerHTML = (!tiers.length || tiers.every((t) => t === 'descriptive'))
       ? (isUpload()
-        ? 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The checks that test them take time to run. If you\'d like them, ask, and we\'ll run them and email you the results.'
+        ? 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The checks that test them take time to run. ' + (byMail()
+          ? 'If you\'d like them, write to info@ebono.au with the name of this run, and we\'ll run them and email you the results.'
+          : 'If you\'d like them, ask, and we\'ll run them and email you the results.')
         : 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The chance check is the first item on the Firm up page.' + tip('p5.tier.descriptive'))
       : tiers.every((t) => t === tiers[0])
         ? `How firm these frames are: <b>${esc(tiers[0])}</b>.` + tip('p5.tier.other')
@@ -571,7 +580,7 @@
     $$('input.tr-name').forEach((inp) => { inp.onchange = async () => { await call('POST', `/runs/${run.run_id}/frames/${inp.dataset.frame}/name`, { name: inp.value }); refreshFrames(); }; });
     if (f.consensus) heat($('#sd-canvas'), f.consensus.concepts, f.consensus.values, false);
     const nf = `${cnt(f.number_of_frames, 'frame')} among ${cnt(+f.number_of_groups, 'group')}`;
-    $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${nf}, with ${cnt(f.k, 'group')} being the number that held up best.${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
+    $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${nf}, with ${cnt(f.k, 'group')} the number that held up best of those tried (${triedRange(f)}).${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
       <table class="tr-k"><tr><th>Number of groups</th>${f.by_k.map((r) => `<td>${r.k}</td>`).join('')}</tr><tr><th>How well it held up${tip('p5.chosen.table')}</th>${f.by_k.map((r) => `<td>${r.evaluated ? r.reproducibility.toFixed(3) : 'not tried'}</td>`).join('')}</tr></table>
       ${f.compositional ? `<p class="tr-small">Your values are shares of a whole, so some of the 'together' and 'apart' between concepts is forced by the arithmetic. Read the frames with that in mind. Who voices each frame is not affected.${tip('p5.compositional')}</p>` : ''}
       <details class="tr-settings tr-small" id="values-used"><summary>Settings used in this run (all provisional)</summary><p id="values-used-text"></p></details>`;
@@ -636,9 +645,12 @@
   function askedSentence(box, email) {
     box.innerHTML = `<p class="tr-asked">Your request has been sent. We'll email the results to ${email ? esc(email) : 'the email you signed in with'}, with the records your reviewer will want.</p>`;
   }
+  // CD's handoff of 4 Dec, A9 and A10: until this server can send a request
+  // (mail set up), the offer names info@ebono.au and no request button shows.
+  function byMail() { return !(run && run.checks_by_request); }
   async function renderAskP5() {
     const box = $('#p5-ask'); if (!box) return;
-    if (!isUpload()) { box.hidden = true; box.innerHTML = ''; return; }
+    if (!isUpload() || (byMail() && !asked())) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     if (asked()) { askedSentence(box, await signedInEmail()); return; }
     box.innerHTML = '';
@@ -704,8 +716,10 @@
     box.hidden = false;
     if (asked()) { signedInEmail().then((em) => askedSentence(box, em)); }
     else {
-      box.innerHTML = "<p>The checks test your frames against chance, under other settings and with a second grouping method. Ask, and we'll run them for you and email you the results, with the records your reviewer will want.</p>";
-      askButton(box, 'p6-ask-btn');
+      box.innerHTML = byMail()
+        ? "<p>The checks test your frames against chance, under other settings and with a second grouping method. Write to info@ebono.au with the name of this run, and we'll run them for you and email you the results, with the records your reviewer will want.</p>"
+        : "<p>The checks test your frames against chance, under other settings and with a second grouping method. Ask, and we'll run them for you and email you the results, with the records your reviewer will want.</p>";
+      if (!byMail()) askButton(box, 'p6-ask-btn');
     }
     $('#p6-notin').innerHTML = frames.not_in_trial.map((x) => `<li>${esc(x)}: not in this version</li>`).join('');
   }

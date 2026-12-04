@@ -84,10 +84,10 @@ def test_headings_carry_both_names_and_lines_use_the_letter(tmp_path):
     assert h2 == "Frame B (F2)"
     assert letter == "Frame A"
     # Since AD's Addendum 2 (B4): points to check, counted apart from wording notes.
-    assert "The check on the model's draft: 1 point to check" in flagged and "pl-check-flagged" in flagged
+    assert "1 point to check, and 0 notes on wording." in flagged and "pl-check-flagged" in flagged
     assert "in the discussion" in flagged and "&lt;b&gt;" in flagged      # quoted, escaped, not rewritten
     assert "Nothing has been corrected" in flagged
-    assert "nothing to check" in clean
+    assert "0 points to check, and 0 notes on wording." in clean
 
 
 def test_the_check_is_shown_beside_each_draft_with_ads_sentence():

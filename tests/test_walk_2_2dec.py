@@ -69,7 +69,7 @@ def test_s7_names_the_app_and_says_safe_and_offers_the_link_only_when_work_was_k
     r = _page(tmp_path, app, then=f"window.ArtieMetering.handled({{ code: 'allowance_exhausted', "
                                   f"scope: 'project', task: {CASES[case]} }});")
     t = _text(r["panel"]).replace("&#39;", "'")
-    assert f"There isn't enough allowance left in this project for this {app} task." in t
+    assert f"There isn't enough of your allowance left for this {app} task." in t
     assert (SAFE in t) is (case == "B")
     assert ("artie-partial-link" in r["panel"]) is (case == "B")
 
@@ -146,8 +146,8 @@ def test_the_partial_csv_says_partial_why_and_how_many_were_coded(tmp_path):
     head = [ln for ln in saved["content"].splitlines() if ln.startswith("#")]
     assert saved["name"] == "CR_Phase3_DTM_Partial_2docs_2026-12-02.csv"
     assert head[1].startswith("# PARTIAL · 2 documents coded")
-    assert "# Partial: the run stopped before every document was coded, because this project's allowance is used." in head
-    assert "# Not coded: 3 documents (this project's allowance is used)" in head
+    assert "# Partial: the run stopped before every document was coded, because your allowance for this month is used." in head
+    assert "# Not coded: 3 documents (your allowance for this month is used)" in head
     assert "# 1 of 8 cells (12.5%) are marked [?]: sanzognie gave them a low-confidence score. " \
            "Take this file to CorRes, where you'll correct or accept each marked cell." in head
 
@@ -259,16 +259,16 @@ def test_the_30_concept_message_and_the_banners_pause_sentence(tmp_path):
 def test_every_stop_line_on_the_pages_names_its_app(tmp_path):
     s = STRINGS.read_text(encoding="utf-8")
     assert "heading: 'You\\'ve reached your share of this project, so this {app} task can\\'t go on.'," in s   # S8
-    assert "S21: { text: '{app} stopped. Changes to background processes" in s
+    assert "S21: { text: '{app} stopped because our service restarted." in s
     assert "{app}" in s[s.index("  S7: {"):s.index("  S8: {")] and "{app}" in s[s.index("  S22:"):]
-    assert "`That pluralitie task didn't finish: ${err.message}`" in PL
-    assert "showError(`gioianie stopped during Phase 1: ${err.message}`)" in GI
-    assert "showError(`gioianie stopped during the saturation check: ${err.message}`)" in GI2
-    assert "showError(`sanzognie stopped while coding: ${err.message}`)" in SZ
+    assert "`That pluralitie task didn't finish: ${window.plainError(err)}`" in PL
+    assert "showError(`gioianie stopped during Phase 1: ${window.plainError(err)}`)" in GI
+    assert "showError(`gioianie stopped during the saturation check: ${window.plainError(err)}`)" in GI2
+    assert "showError(`sanzognie stopped while coding: ${window.plainError(err)}`)" in SZ
     for src in (PL, GI, GI2, SZ):
         assert "That didn't finish:" not in src and "Error during" not in src
     # S8 and S21 as shown, filled with the app.
     r = _page(tmp_path, "gioianie", then="window.ArtieMetering.handled({ code: 'allowance_exhausted', scope: 'member', task: null });")
     assert "so this gioianie task can't go on." in _text(r["panel"]).replace("&#39;", "'")
     r = _page(tmp_path, "pluralitie", then="window.ArtieMetering.handled({ code: 'interrupted_by_restart', task: null });")
-    assert "pluralitie stopped. Changes to background processes" in _text(r["panel"])
+    assert "pluralitie stopped because our service restarted" in _text(r["panel"])

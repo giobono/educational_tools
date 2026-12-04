@@ -12,14 +12,14 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="/apps-enabled.php"></script>
   <script src="config.php"></script>
-  <script src="/edu_common.js?v=202612031400"></script>
+  <script src="/edu_common.js?v=202612041200"></script>
   <script>window.enforceAppActive();</script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612031400"></script>
+  <script src="/apps/common/metering_strings.js?v=202612041200"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
-  <script src="/apps/common/metering.js?v=202612031100"></script>
+  <script src="/apps/common/metering.js?v=202612041200"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
   <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
   <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
@@ -141,7 +141,7 @@ async function handleFile(idx, file) {
       return;
     }
   } catch (err) {
-    showError(`Could not read ${file.name}: ${err.message}`);
+    /* AD's Addendum 3 of 4 Dec 2026, §3.1 (PENDING CD): no exception text on the page. */ console.error(err); showError(`gioianie couldn't read ${file.name}. Check it opens, then try again.`);
     return;
   }
 
@@ -253,7 +253,7 @@ document.getElementById('run-fresh-btn').addEventListener('click', () => runPhas
 // item 7, §2.3). PENDING CD: every sentence here is D2Dev's. Each names its
 // file and its reason; the choice is the researcher's, and is not an error.
 const GI_LINES = {
-  extraction_too_long:       "gioianie couldn't read {file}: the answer was too long to finish. It wasn't charged twice.",
+  extraction_too_long:       "gioianie couldn't read {file}: the answer was too long to finish. You weren't charged for it.",
   extraction_parse_failed:   "gioianie couldn't read {file}: its answer couldn't be read.",
   extraction_upstream_error: "gioianie couldn't read {file}: the service didn't answer.",
 };
@@ -266,7 +266,7 @@ function giLine(x) { return (GI_LINES[x.code] || GI_LINES.extraction_upstream_er
 function showIncomplete(leftOut, extracted) {
   const n = leftOut.length, them = n === 1 ? 'it' : 'them';
   document.getElementById('gi-decision').innerHTML = `<div class="gi-decision">
-    <p><strong>${n} document${n === 1 ? '' : 's'} could not be processed.</strong> Nothing has been consolidated yet.
+    <p><strong>gioianie couldn't process ${n} of your documents</strong></p><p>Nothing is wrong with the rest of your work. Choose below what to do with these. Nothing has been consolidated yet.
     The ${extracted} that ${extracted === 1 ? 'was' : 'were'} processed ${extracted === 1 ? 'is' : 'are'} kept and won't be charged again.</p>
     <ul>${leftOut.map(x => `<li>${escHtml(giLine(x))}</li>`).join('')}</ul>
     <button class="export-btn" id="gi-retry">Try ${them} again</button>
@@ -356,7 +356,7 @@ async function runPhase1(fresh, failedChoice) {
     // The stop, capacity and account states are shown by metering.js in the
     // product's own design; anything else is still an error here.
     // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
-    if (!window.ArtieMetering.handled(err)) showError(`gioianie stopped during Phase 1: ${err.message}`);
+    if (!window.ArtieMetering.handled(err)) showError(`gioianie stopped during Phase 1: ${window.plainError(err)}`);
   }
 
   document.getElementById('run-btn').disabled = false;
