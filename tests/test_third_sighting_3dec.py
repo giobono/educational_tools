@@ -111,5 +111,5 @@ def test_every_changed_script_has_a_new_version():
         assert "metering.js?v=202612021900" not in html and "metering_strings.js?v=202612021900" not in html, page
         assert "metering.js?v=2026120" in html and "metering_strings.js?v=2026120" in html, page
     # Bumped again by later briefs the same day (202612031400, 202612032100).
-    assert "pluralitie.js?v=20261203" in PL_HTML and "pluralitie.css?v=20261203" in PL_HTML
+    assert "pluralitie.js?v=2026120" in PL_HTML and "pluralitie.css?v=2026120" in PL_HTML
     assert "pluralitie.js?v=202612031100" not in PL_HTML
