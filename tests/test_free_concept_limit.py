@@ -30,7 +30,7 @@ def test_ads_draft_replaces_geoffs_words_and_is_marked_pending_cd():
     i = STRINGS.index("S22")
     assert GEOFF.replace("'", "\\'") not in STRINGS
     assert "{app}\\'s free limit is {limit} concepts; your typology has {nn}." in STRINGS[i:i + 1200]
-    assert "PENDING CD" in STRINGS[i - 400:i + 1200]
+    assert "CD accepted 7 Dec" in STRINGS[i - 400:i + 1200]
 
 
 def test_the_refusal_is_shown_by_the_metering_script():

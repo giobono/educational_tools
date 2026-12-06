@@ -26,5 +26,5 @@ def test_run_fresh_is_offered_and_sends_run_fresh():
 
 def test_the_offer_says_it_is_charged_and_is_marked_pending_cd():
     block = PAGE[PAGE.index("function showReused"):]
-    assert "PENDING CD" in block[:400]
+    assert "CD accepted 7 Dec" in block[:400]
     assert "charged" in block[:2000]

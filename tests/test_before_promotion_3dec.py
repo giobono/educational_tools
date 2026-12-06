@@ -106,4 +106,4 @@ def test_row_13_the_waiting_line_is_shown_and_cleared(tmp_path):
 
 def test_row_16_the_allowance_line_is_pending_cd():
     block = STRINGS[STRINGS.index("// S18"):STRINGS.index("S18: {")]
-    assert "PENDING CD" in block and "per person" in block
+    assert "CD accepted 7 Dec" in block and "per person" in block

@@ -347,7 +347,7 @@
   // them or accepts them, before the analysis starts. The API has already
   // taken the marks off, so a marked column stays a concept.
   function renderMarks() {
-    // PENDING CD: every sentence in this block is D2Dev's.
+    // CD accepted 7 Dec: every sentence in this block is D2Dev's.
     const lc = run.low_confidence;
     const open = !!(lc && lc.status === 'open');
     $('#p3-go').disabled = open;
@@ -359,7 +359,7 @@
       $('#p3-marks').innerHTML = `<p class="tr-small">${lc.total ? lc.count : cnt(lc.count, 'cell')}${lc.total ? share : ''} marked low-confidence by sanzognie: ${lc.corrected || 0} corrected, the rest accepted as coded. This is recorded in the decision log.</p>`;
       return;
     }
-    $('#p3-marks').innerHTML = `<div class="tr-q"><p><strong>${cnt(lc.count, 'cell')} in your file ${lc.count === 1 ? 'was' : 'were'} marked low-confidence by sanzognie</strong>, in ${cols}. Each column stays a concept. Check each cell against its document: change the score where it is wrong, then accept the rest as coded. What you decide is recorded in the decision log.</p>
+    $('#p3-marks').innerHTML = `<div class="tr-q"><p><strong>${lc.total ? `${lc.count} of ${lc.total.toLocaleString('en-AU')} cells (${Math.round(lc.count / lc.total * 100)}%)` : cnt(lc.count, 'cell')} in your file ${lc.count === 1 ? 'was' : 'were'} marked low-confidence by sanzognie</strong>, in ${cols}. Each column stays a concept. Check each cell against its document: change the score where it is wrong, then accept the rest as coded. What you decide is recorded in the decision log.</p>
       <table class="tr-marks"><thead><tr><th>Document</th><th>Concept</th><th>Score</th></tr></thead><tbody>
       ${lc.cells.map((x, i) => `<tr><td>${esc(x.document)}</td><td>${esc(x.column)}</td><td><input type="number" step="any" class="tr-mark" data-i="${i}" value="${esc(x.value)}" style="width:5rem"/></td></tr>`).join('')}
       </tbody></table>
@@ -376,7 +376,7 @@
     };
   }
 
-  // AD's brief to D2Dev of 1 Dec 2026, item 8. PENDING CD: the first sentence
+  // AD's brief to D2Dev of 1 Dec 2026, item 8. CD accepted 7 Dec: the first sentence
   // of each is AD's draft; what follows is D2Dev's, and says what CorRes does:
   // below six concept columns G4 stops at its first step; below the document
   // minimum it stops once the documents that can't say anything are set
@@ -474,7 +474,7 @@
     ['associate', 'Measuring how far concepts appear together beyond what their frequencies predict'], ['stability', 'Splitting the corpus in half, many times, to find the groups that keep reappearing'], ['covariates', 'Relating each frame to the document details, to see who voices it'], ['structure', 'Reading the inside of each frame: which concepts set it apart, which are drawn towards another']];
   // AD's Addendum 2 of 3 Dec 2026, A3: no researcher can name a pair in this
   // version (no field for one; nothing reaches step 7), so the step isn't shown,
-  // nor its running line. A1: "set it apart", "drawn towards" (PENDING CD).
+  // nor its running line. A1: "set it apart", "drawn towards" (CD accepted 7 Dec).
   const HIDDEN_LINE = /^Recording any specific pairs/;
   let fvDrawnFor = null;
   // The first view and the step lines, from the run's state: drawn as a live
@@ -648,7 +648,7 @@
       return (j && j.person && j.person.email) || null;
     } catch (e) { return null; }
   }
-  // §4's draft, PENDING CD.
+  // §4's draft, CD accepted 7 Dec.
   function askedSentence(box, email) {
     box.innerHTML = `<p class="tr-asked">Your request has been sent. We'll email the results to ${email ? esc(email) : 'the email you signed in with'}, with the records your reviewer will want.</p>`;
   }

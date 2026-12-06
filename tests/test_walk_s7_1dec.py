@@ -33,7 +33,7 @@ def test_the_headline_is_cds_d3_line_naming_the_app(tmp_path):
     assert "used its full allowance" not in t and "This month's allowance is used" not in t
     s = STRINGS.read_text(encoding="utf-8")
     entry = s[s.index("  // S7 — the stop"):s.index("  S7: {")]
-    assert "PENDING CD" in entry
+    assert "CD accepted 7 Dec" in entry
 
 
 def test_with_no_task_neither_the_safe_sentence_nor_the_link_is_shown(tmp_path):

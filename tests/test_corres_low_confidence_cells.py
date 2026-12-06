@@ -40,4 +40,4 @@ def test_the_analysis_is_not_offered_while_marks_are_open():
 
 def test_the_new_words_are_marked_pending_cd():
     block = JS[JS.index("function renderMarks"):]
-    assert "PENDING CD" in block[:600]
+    assert "CD accepted 7 Dec" in block[:600]
