@@ -13,11 +13,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202612070900"></script>
+<script src="/edu_common.js?v=202612070940"></script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612041200"></script>
+  <script src="/apps/common/metering_strings.js?v=202612070940"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
   <script src="/apps/common/metering.js?v=202612070900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'sanzognie' }));</script>
@@ -290,7 +290,7 @@ async function loadTypology(file) {
     const text = await file.text();
     typology = parseTypologyCSV(text);
     if (!typology.length) throw new Error('No concepts found');
-    // AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (PENDING CD).
+    // AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (CD accepted 7 Dec).
     typologyUnmerged = isUnmerged(text) ? typology.length : null;
     typologyZone.classList.add('loaded');
     typologyZone.querySelector('.upload-icon').textContent = '✓';
@@ -453,7 +453,7 @@ function checkReady() {
 }
 
 // ── Documents not coded, in plain words (AD's brief to D2Dev of 1 Dec 2026,
-// items 2, 3 and 6, §2.3). PENDING CD: item 2's and 3's lines are AD's
+// items 2, 3 and 6, §2.3). CD accepted 7 Dec: item 2's and 3's lines are AD's
 // drafts; the other two are D2Dev's. Each names its file and its reason.
 const SZ_LINES = {
   coding_too_long:       "sanzognie couldn't code {file}: the answer was too long to finish. You weren't charged for it. Try it again.",
@@ -646,7 +646,7 @@ async function runCoding(opts = {}) {
         renderLeftOut(kept.left_out || []);
       }
     }
-    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     if (!window.ArtieMetering.handled(err)) showError(err && err.named && /^sanzognie /.test(err.message || '') ? err.message : `sanzognie stopped while coding: ${window.plainError(err)}`);
   }
 }
@@ -754,7 +754,7 @@ function updateCodingProgressFromTask(progress, pendingDocs) {
 }
 
 
-// AD's brief to D2Dev of 2 Dec 2026, §2 row 11 and §4 (PENDING CD): the
+// AD's brief to D2Dev of 2 Dec 2026, §2 row 11 and §4 (CD accepted 7 Dec): the
 // caption claims only what sanzognie does, gives the share of marked cells,
 // and names the next step's app. It was "Cells highlighted in amber indicate
 // low-confidence scores flagged by the LLM. Proceed to Phase 3.2 …". The
@@ -780,7 +780,7 @@ function exportDTM(rows, concepts, mode, isCheckpoint = false, info = {}) {
   const lines    = [
     `# CORRELATING RESONANCE — DOCUMENT-TERM MATRIX`,
     `# ${info.partial ? 'PARTIAL' : isCheckpoint ? 'CHECKPOINT' : 'FINAL'} · ${coded.length} documents coded · ${new Date().toLocaleString()}`,
-    // PENDING CD: the three lines below are D2Dev's (AD's brief of 1 Dec 2026, items 6 and §2.3.4).
+    // CD accepted 7 Dec: the three lines below are D2Dev's (AD's brief of 1 Dec 2026, items 6 and §2.3.4).
     ...(info.partial ? [`# Partial: the run stopped before every document was coded, because ${info.partial}.`] : []),
     ...leftOut.map(x => `# Left out: ${szName(x.doc_id)} (${SZ_REASONS[x.code] || SZ_REASONS.coding_upstream_error})`),
     ...(typologyUnmerged ? [`# Unmerged typology: ${unmergedLine(typologyUnmerged)}`] : []),
@@ -836,10 +836,10 @@ function renderDTMPreview(rows, concepts, mode, info = {}) {
   const lowConf  = rows.reduce((n, r) => n + (r.lowConf || []).length, 0);
   rows = rows.filter(r => !r.error);
 
-  // PENDING CD: "Partial matrix" and "not coded" are D2Dev's (item 6).
+  // CD accepted 7 Dec: "Partial matrix" and "not coded" are D2Dev's (item 6).
   document.getElementById('dtm-summary').innerHTML =
-    (info.partial ? `Partial matrix — <em>${coded} documents coded</em> before the stop, ${concepts.length} concepts`
-                  : `DTM complete — <em>${coded} documents coded</em>, ${concepts.length} concepts`) +
+    (info.partial ? `Partial matrix: <em>${coded} documents coded</em> before the stop, ${concepts.length} concepts`
+                  : `Matrix complete: <em>${coded} documents coded</em>, ${concepts.length} concepts`) +
     (errors   ? ` · <span style="color:var(--accent)">${errors} not coded</span>` : '') +
     (lowConf  ? ` · <span style="color:var(--warning)">${lowConf} low-confidence cells</span>` : '');
 

@@ -52,10 +52,10 @@ window.ARTIE_STRINGS = {
     body:    'We\'ve updated our Terms of Service and Privacy Policy to version {terms_version}. Please read and accept them to keep using the tools.',
   },
   // S4–S6 — the banner: normal, at 80%, at 95%
-  // AD's brief to D2Dev of 3 Dec 2026, §2 row 5 (PENDING CD): the banner names its app.
+  // AD's brief to D2Dev of 3 Dec 2026, §2 row 5 (CD accepted 7 Dec): the banner names its app.
   S4: { text: '{app}: {pct}% of this month\'s allowance used · resets {reset_date}' },
   S5: { text: '{app}: {pct}% of this month\'s allowance used · resets {reset_date}. You\'re getting close to the limit.' },
-  // AD's brief to D2Dev of 2 Dec 2026, §4 (PENDING CD): the old ending, "New
+  // AD's brief to D2Dev of 2 Dec 2026, §4 (CD accepted 7 Dec): the old ending, "New
   // requests pause when it reaches 100%", isn't what happens.
   // Row 5: the running-task sentence is true only where an app charges as it
   // goes (sanzognie, gioianie); where a task's cost is held before it starts
@@ -65,7 +65,7 @@ window.ARTIE_STRINGS = {
   // S7 — the stop: the project's allowance won't hold this task (402
   // allowance_exhausted, scope project). The headline is CD's D3 line (CD
   // close of 20 Nov 2026, D3; AD-sighted), with the app named by {app} (AD's
-  // brief to D2Dev of 1 Dec 2026, item 10, ruling 2.1.5). PENDING CD: the app's
+  // brief to D2Dev of 1 Dec 2026, item 10, ruling 2.1.5). CD accepted 7 Dec: the app's
   // name in the headline. The body is D3's first sentence; D3's second, the
   // "safe" sentence, is shown only when the stop kept finished work, where
   // it is true (ruling 2.1.1).
@@ -80,7 +80,7 @@ window.ARTIE_STRINGS = {
   },
   // S8 — the stop: the member's share is used (402 allowance_exhausted, scope member)
   S8: {
-    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     heading: 'You\'ve reached your share of this project, so this {app} task can\'t go on.',
     body:    'This project still has allowance this month, but the share set for you has been used. Ask the project\'s owner to raise your share, or continue after {reset_date}.',
   },
@@ -110,7 +110,7 @@ window.ARTIE_STRINGS = {
   // (replaces "100% of 0 used")
   S17: { text: 'This project has no allowance this month. Contact us to get started.' },
   // S18 — which project a run charges, shown before the run.
-  // PENDING CD (OD close of 3 Dec 2026, D6; AD's brief to D2Dev v1.1, §3 row 16):
+  // CD accepted 7 Dec (OD close of 3 Dec 2026, D6; AD's brief to D2Dev v1.1, §3 row 16):
   // the allowance is per person, as the code is, so "{project}'s allowance" is
   // wrong. CD rewords it; the model is not changed.
   S18: {
@@ -133,15 +133,15 @@ window.ARTIE_STRINGS = {
   // S21 — a task ended by a server restart (code interrupted_by_restart; OD's
   // restart-sweep brief of 25 Nov 2026, §3.4). CD, given by Geoff in chat as
   // CD's human half, 26 Nov 2026.
-  // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+  // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
   S21: { text: '{app} stopped because our service restarted. Please start the task again.' },   // CD, 4 Dec, D7
   // S22 — a free project's typology is over the concept limit (402
   // free_concept_limit from sanzognie; shown by gioianie after Phase 1).
-  // AD's draft, brief to D2Dev of 2 Dec 2026 §4 (PENDING CD); it replaces
+  // AD's draft, brief to D2Dev of 2 Dec 2026 §4 (CD accepted 7 Dec); it replaces
   // Geoff's wording of 1 Dec. {nn} is the typology's number of concepts,
   // {limit} the server's limit, {app} the app showing it.
   // S23 — gioianie's notice after Phase 1 (AD's brief to D2Dev of 3 Dec 2026,
-  // §2 row 7, AD's draft, PENDING CD): it describes the next step without
+  // §2 row 7, AD's draft, CD accepted 7 Dec): it describes the next step without
   // speaking for another app. {limit} is the server's limit.
   S23: { text: 'Your typology has {nn} concepts. Coding is free for up to {limit}; above that, you\'ll need to top up.' },
   S22: { text: '{app}\'s free limit is {limit} concepts; your typology has {nn}. Merge or remove concepts to come within it, or top up your allowance to code with all {nn}.' },

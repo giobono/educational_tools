@@ -13,11 +13,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202612070900"></script>
+<script src="/edu_common.js?v=202612070940"></script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612041200"></script>
+  <script src="/apps/common/metering_strings.js?v=202612070940"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
   <script src="/apps/common/metering.js?v=202612070900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
@@ -146,7 +146,7 @@ async function loadTypologyFile(file) {
   }
 }
 
-// AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (PENDING CD): a typology
+// AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (CD accepted 7 Dec): a typology
 // that is still gioianie's candidate list, taken forward without the merge
 // step, is said to be unmerged, with its concept count. The list's own header
 // says so (Phase 1 writes it); a list re-saved from a spreadsheet loses its
@@ -390,14 +390,14 @@ function setPipeState(i, state) {
 document.getElementById('run-btn').addEventListener('click', runPhase2);
 
 // ── Documents the saturation check could not process (AD's brief to D2Dev of
-// 1 Dec 2026, item 7, §2.3). PENDING CD: every sentence here is D2Dev's.
+// 1 Dec 2026, item 7, §2.3). CD accepted 7 Dec: every sentence here is D2Dev's.
 // In the walk 7 of 11 were dropped with no reasons: six answers cut off at
 // their cap, one unreadable. Each now names its file and reason, and one
 // "Try again" checks only those, at the larger cap, keeping the results in hand.
 const SAT_LINES = {
-  saturation_too_long:       "gioianie couldn't check {file}: the answer was too long to finish. You weren't charged for it.",
-  saturation_parse_failed:   "gioianie couldn't check {file}: its answer couldn't be read.",
-  saturation_upstream_error: "gioianie couldn't check {file}: the service didn't answer.",
+  saturation_too_long:       "gioianie couldn't check {file}: the answer was too long to finish. You weren't charged for it. Try it again.",
+  saturation_parse_failed:   "gioianie couldn't check {file}: its answer couldn't be read. Try it again.",
+  saturation_upstream_error: "gioianie couldn't check {file}: the service didn't answer. Try it again.",
 };
 function satLine(x) { return (SAT_LINES[x.code] || SAT_LINES.saturation_upstream_error).replace('{file}', x.title || x.doc_id); }
 function showSatLeftOut(leftOut) {
@@ -482,7 +482,7 @@ async function runPhase2(opts = {}) {
     showResults(leftOut.length ? [] : [...excludedIds].map(id => docIdToName[id] || id));
     showSatLeftOut(leftOut);
   } catch (err) {
-    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     if (!window.ArtieMetering.handled(err)) showError(err && err.named && /^gioianie /.test(err.message || '') ? err.message : `gioianie stopped during the saturation check: ${window.plainError(err)}`);
     document.getElementById('run-btn').disabled = false;
   }

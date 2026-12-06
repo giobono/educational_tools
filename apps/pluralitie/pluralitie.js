@@ -33,12 +33,12 @@
   function failed(err) {
     if (window.ArtieMetering && window.ArtieMetering.handled(err)) return;
     // AD's brief to D2Dev of 1 Dec 2026, item 11: another person's analysis is
-    // refused in the server's own sentence, which names pluralitie (PENDING CD),
+    // refused in the server's own sentence, which names pluralitie (CD accepted 7 Dec),
     // with no code number and no "didn't finish". Elsewhere the server's
     // sentence, never "API error 403".
     if (err && err.detail && err.detail.message) err.message = err.detail.message;
     if (err && err.code === 'not_your_run') { showError(err.message); return; }
-    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     // AD's Addendum 3, §3.1: a line that already names pluralitie stands alone.
     if (err && /^pluralitie /.test(err.message || '')) { showError(err.message); return; }
     showError(err && err.code ? `That pluralitie task didn't finish: ${window.plainError(err)}`
@@ -113,8 +113,8 @@
   // measure is built, the count is "documents with at least one member
   // concept", in those words. A session opened before 30 Nov holds the old
   // count, which counted something else, under its old name.
-  // PENDING CD: the words around AD's are D2Dev's.
-  // AD's brief to D2Dev of 3 Dec 2026, §2 row 8 (PENDING CD): every heading
+  // CD accepted 7 Dec: the words around AD's are D2Dev's.
+  // AD's brief to D2Dev of 3 Dec 2026, §2 row 8 (CD accepted 7 Dec): every heading
   // carries both names once, "Frame A (F1): {name}", and text names a frame by
   // its letter. The letters follow the sorted ids, as CorRes gives them.
   function letters() {
@@ -131,14 +131,14 @@
     return `${L} (${f.id})${name && name !== L ? `: ${name}` : ''}`;
   }
 
-  // §4 (PENDING CD): the check's flags, beside the draft the researcher
+  // §4 (CD accepted 7 Dec): the check's flags, beside the draft the researcher
   // accepts or rewrites. Nothing has been corrected.
   const FIELD_PLAIN = { name: 'the name', definition: 'the definition', discussion: 'the discussion',
     sets_apart: 'what sets it apart', meets: 'where it meets the other frames', questions: 'the questions',
     cautions: 'what the evidence cannot support' };
   const points = n => `${n} point${n === 1 ? '' : 's'} flagged`;
   // AD's Addendum 2 of 3 Dec 2026, B4: the points to check one by one, first;
-  // the notes on wording in one line (the server's). PENDING CD.
+  // the notes on wording in one line (the server's). CD accepted 7 Dec.
   const pointsOf = fid => (((session.flags || {})[fid]) || []).filter(fl => (fl.kind || 'point') === 'point');
   const wordingOf = fid => (((session.flags || {})[fid]) || []).filter(fl => fl.kind === 'wording');
   const nOf = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -211,12 +211,12 @@
     if (f.pairs_shown) return f.pairs_shown;
     return { shown: pairsOf(f).slice(0, 8), no_positive_pair: [], floor: 10 };
   }
-  // PENDING CD: AD's words (§1 items 5 and 8).
+  // CD accepted 7 Dec: AD's words (§1 items 5 and 8).
   const fewMark = floor => `found together in fewer than ${floor} documents: too few to carry a claim; read with care.`;
   // CD's handoff of 4 Dec, B1 (AD's draft).
   const selectionLine = () => 'The pairs that best show this frame: every concept that sets it apart, in at least one pair. All pairs are in the report.';
   // Rows 2 and 3: each concept with CorRes's own reason for its class, and its
-  // share said as a share of documents. PENDING CD.
+  // share said as a share of documents. CD accepted 7 Dec.
   function conceptItem(m) {
     const reason = m.basis || `${CLASS_LABEL[m.class] || m.class}${m.towards ? `, towards ${letterOf(m.towards)}` : ''}`;
     return `<li><span class="pl-doc-id">${esc(m.concept)}</span><span class="pl-doc-score">in ${pct(m.share_of_corpus)} of documents (${m.documents})</span><div class="pl-basis">${esc(reason)}</div></li>`;
@@ -237,7 +237,7 @@
       : `<p class="pl-aside">No pair in this frame occurs together more often than prevalence predicts.</p>`;
     const meets = f.meets_other_frames.map(o => {
       const both = o.documents_with_members_of_both !== undefined ? o.documents_with_members_of_both : o.documents_carrying_both;
-      // AD's brief to D2Dev of 2 Dec 2026, §3.2 (PENDING CD): the overlap as a
+      // AD's brief to D2Dev of 2 Dec 2026, §3.2 (CD accepted 7 Dec): the overlap as a
       // count, with no share and nothing drawn from it.
       return `<li><span class="pl-doc-id">with ${esc(letterOf(o.frame))}</span><span class="pl-doc-score">${both} documents have member concepts of both</span></li>`;
     }).join('');

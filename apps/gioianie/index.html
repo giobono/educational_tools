@@ -12,12 +12,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="/apps-enabled.php"></script>
   <script src="config.php"></script>
-  <script src="/edu_common.js?v=202612070900"></script>
+  <script src="/edu_common.js?v=202612070940"></script>
   <script>window.enforceAppActive();</script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612041200"></script>
+  <script src="/apps/common/metering_strings.js?v=202612070940"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
   <script src="/apps/common/metering.js?v=202612070900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
@@ -64,7 +64,7 @@
 </div>
 <div class="results-reused" id="results-reused" style="display:none;margin:0.6rem 0;">
 <p id="reused-text"></p>
-<button class="export-btn" id="run-fresh-btn">Run fresh</button>
+<button class="export-btn" id="run-fresh-btn">Extract all again</button>
 </div>
 <div class="filter-bar">
 <button class="filter-btn active" id="filter-all" onclick="setFilter('all')">All terms</button>
@@ -250,12 +250,12 @@ document.getElementById('run-fresh-btn').addEventListener('click', () => runPhas
 // of this wiring against api-local (item 6 re-run — see
 // processing_separation_acceptance_test_evidence_v0_2.md).
 // ── Documents gioianie could not process (AD's brief to D2Dev of 1 Dec 2026,
-// item 7, §2.3). PENDING CD: every sentence here is D2Dev's. Each names its
+// item 7, §2.3). CD accepted 7 Dec: every sentence here is D2Dev's. Each names its
 // file and its reason; the choice is the researcher's, and is not an error.
 const GI_LINES = {
-  extraction_too_long:       "gioianie couldn't read {file}: the answer was too long to finish. You weren't charged for it.",
-  extraction_parse_failed:   "gioianie couldn't read {file}: its answer couldn't be read.",
-  extraction_upstream_error: "gioianie couldn't read {file}: the service didn't answer.",
+  extraction_too_long:       "gioianie couldn't read {file}: the answer was too long to finish. You weren't charged for it. Try it again.",
+  extraction_parse_failed:   "gioianie couldn't read {file}: its answer couldn't be read. Try it again.",
+  extraction_upstream_error: "gioianie couldn't read {file}: the service didn't answer. Try it again.",
 };
 function giLine(x) { return (GI_LINES[x.code] || GI_LINES.extraction_upstream_error).replace('{file}', x.title || x.doc_id); }
 // §2.3.3: with any extraction failed, nothing is consolidated until the
@@ -355,7 +355,7 @@ async function runPhase1(fresh, failedChoice) {
     }
     // The stop, capacity and account states are shown by metering.js in the
     // product's own design; anything else is still an error here.
-    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     if (!window.ArtieMetering.handled(err)) showError(err && err.named && /^gioianie /.test(err.message || '') ? err.message : `gioianie stopped during Phase 1: ${window.plainError(err)}`);
   }
 
@@ -385,17 +385,21 @@ function updatePipelineFromProgress(progress, totalDocs) {
 // ── Reused extractions (AD's rulings note of 30 Nov 2026, ruling 5) ─────
 // The API reuses a document's earlier extraction when the person, the text,
 // the prompt and the model are all the same, and says so. The page names
-// which were reused and from when, and offers "Run fresh", which is charged.
+// which were reused and from when, and offers "Extract all again", which is charged.
 function showReused(extractions, docIdToName) {
-  // PENDING CD: every sentence here is D2Dev's.
+  // CD accepted 7 Dec: every sentence here is D2Dev's.
   const box = document.getElementById('results-reused');
   const reused = extractions.filter(e => e.reused);
   if (!reused.length) { box.style.display = 'none'; return; }
   const names = reused.map(e => `${docIdToName[e.doc_id] || e.doc_id} (${e.original_date || 'an earlier run'})`);
-  document.getElementById('reused-text').textContent =
+  // CD's Part F of 4 Dec, F3.1: the button has a plain name, and the line names it.
+  const text = document.getElementById('reused-text');
+  const btn = document.createElement('strong');
+  btn.textContent = 'Extract all again';
+  text.replaceChildren(
     `${reused.length} of your documents ${reused.length === 1 ? 'was' : 'were'} not extracted again: ` +
     `the extraction made earlier with the same text, prompt and model was used, and not charged a second time. ` +
-    `${names.join('; ')}. Run fresh to extract every document again; that is charged.`;
+    `${names.join('; ')}. Choose `, btn, ' to extract every document again; that is charged.');
   box.style.display = '';
 }
 
@@ -478,12 +482,12 @@ function exportCSV(terms) {
   const instructions = [
     '# CORRELATING RESONANCE — PHASE 1 CANDIDATE TERM LIST',
     '# Generated: ' + new Date().toLocaleDateString(),
-    // AD's brief to D2Dev of 2 Dec 2026, §3.3 (PENDING CD): the list is
+    // AD's brief to D2Dev of 2 Dec 2026, §3.3 (CD accepted 7 Dec): the list is
     // unmerged until the researcher merges it, and says so in its header, so
     // a page it is taken to straight away can say the merge was skipped.
     `# Unmerged: gioianie's candidate list, before the merge step: ${terms.length} concepts.`,
     // What went forward without (AD's brief to D2Dev of 1 Dec 2026, §2.3.4).
-    // PENDING CD: D2Dev's words.
+    // CD accepted 7 Dec: D2Dev's words.
     ...lastLeftOut.map(x => `# Left out, as you chose: ${giLine(x)}`),
     '#',
     '# RESEARCHER REVIEW INSTRUCTIONS',
