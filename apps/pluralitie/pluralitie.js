@@ -241,9 +241,11 @@
       // count, with no share and nothing drawn from it.
       return `<li><span class="pl-doc-id">with ${esc(letterOf(o.frame))}</span><span class="pl-doc-score">${both} documents have member concepts of both</span></li>`;
     }).join('');
-    // §3.2: CorRes's bridging candidates for the frame, or none.
+    // §3.2: CorRes's bridging candidates for the frame, or none. CD's Part F of
+    // 4 Dec, F2.4, as AD's Addendum 7 of 6 Dec 2026 rules it: "concepts drawn
+    // between frames", each "(in {frame}, drawn towards {frame})".
     const bc = f.bridging_candidates;
-    const bridging = bc === undefined ? '' : `<li><span class="pl-doc-id">bridging candidates</span><span class="pl-doc-score">${bc.length ? bc.map(b => `${esc(b.concept)} (in ${esc(letterOf(b.in))}, towards ${esc(letterOf(b.towards))})`).join('; ') : 'none'}</span></li>`;
+    const bridging = bc === undefined ? '' : `<li><span class="pl-doc-id">concepts drawn between frames</span><span class="pl-doc-score">${bc.length ? bc.map(b => `${esc(b.concept)} (in ${esc(letterOf(b.in))}, drawn towards ${esc(letterOf(b.towards))})`).join('; ') : 'none'}</span></li>`;
     const docs = f.typical_documents.map(t =>
       `<li><span class="pl-doc-id">${esc(t.label || t.document)}</span><span class="pl-doc-score">${t.carries.length} of ${t.of_members} concepts${t.also_carries_from_other_frames.length ? ` · also ${t.also_carries_from_other_frames.length} from other frames` : ' · none from other frames'}</span></li>`).join('');
     return `<div class="pl-frame">

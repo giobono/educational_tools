@@ -42,7 +42,7 @@ def test_the_page_carries_cds_wording():
         # P5
         # (one phrase changed 30 Nov 2026, AD's rulings note §3.2; test_pluralitie_ad_rulings_30_nov.py)
         "Counted from your matrix, frame by frame: the concepts that set each frame apart, how many documents "
-        "have at least one of its member concepts, which concepts travel together, and where the frames meet. No model is used in this step. "
+        "have at least one of its member concepts, which pairs occur together more often than their prevalence predicts, and where the frames meet. No model is used in this step. "
         "A concept appearing in a document is not that document's position on the issue.",
         # P9, as AD changed it and CD accepted (CD's handoff of 30 Nov 2026 §1)
         "The report carries each frame's working definition, the evidence it rests on, the documents to read "
