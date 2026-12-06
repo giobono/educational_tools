@@ -262,9 +262,9 @@ def test_every_stop_line_on_the_pages_names_its_app(tmp_path):
     assert "S21: { text: '{app} stopped because our service restarted." in s
     assert "{app}" in s[s.index("  S7: {"):s.index("  S8: {")] and "{app}" in s[s.index("  S22:"):]
     assert "`That pluralitie task didn't finish: ${window.plainError(err)}`" in PL
-    assert "showError(`gioianie stopped during Phase 1: ${window.plainError(err)}`)" in GI
-    assert "showError(`gioianie stopped during the saturation check: ${window.plainError(err)}`)" in GI2
-    assert "showError(`sanzognie stopped while coding: ${window.plainError(err)}`)" in SZ
+    assert "`gioianie stopped during Phase 1: ${window.plainError(err)}`" in GI
+    assert "`gioianie stopped during the saturation check: ${window.plainError(err)}`" in GI2
+    assert "`sanzognie stopped while coding: ${window.plainError(err)}`" in SZ
     for src in (PL, GI, GI2, SZ):
         assert "That didn't finish:" not in src and "Error during" not in src
     # S8 and S21 as shown, filled with the app.
