@@ -63,13 +63,24 @@
 // generic parse failure, or worse, silently produce an incomplete-but-
 // valid-looking result. Now raised loudly with its own code; this is the
 // researcher-facing translation of it.
-// AD's Addendum 3, §3.1 (PENDING CD): the line for a failure that has no plain
-// line of its own.
+// AD's Addendum 3, §3.1: the line for a failure that has no plain line of its
+// own. CD's handoff of 7 Dec 2026, G5: it names the app where the app is known
+// (the task poller); where it can't be known, this line stays.
 const CR_TASK_FAILED = "This couldn't finish. Please try again; if it happens again, write to info@ebono.au.";
+const CR_APP_NAMES = { corres: 'CorRes', gioianie: 'gioianie', sanzognie: 'sanzognie', pluralitie: 'pluralitie' };
+function _crTaskFailed(app) {
+  return app ? `${app} couldn't finish this task. Please try again; if it happens again, write to info@ebono.au.`
+    : CR_TASK_FAILED;
+}
+// CD's handoff of 7 Dec 2026, G6: the truncation line names the app, where known.
+function _crTruncated(app) {
+  return `${app} couldn't finish: the answer ran too long. You weren't charged. Try again.`;
+}
 const CR_FRIENDLY_ERROR_MESSAGES = {
   service_at_capacity: 'The service is temporarily at capacity. Please try again in a few minutes.',
   rate_limit_exceeded: 'Too many requests right now — please wait a moment and try again.',
-  // §3.1: an answer that ran too long isn't charged (rule 10 of 3 Dec). PENDING CD.
+  // §3.1: an answer that ran too long isn't charged (rule 10 of 3 Dec). Where
+  // the app is known, G6's line (_crTruncated) takes its place.
   response_truncated: "The answer ran too long to finish. You weren't charged. Try again.",
 };
 
@@ -270,8 +281,9 @@ window.pollTask = async function pollTask(appId, taskId, opts = {}) {
     }
 
     if (task.state === 'failed') {
-      const error = new Error(window.friendlyTaskError(task.error));
+      const error = new Error(window.friendlyTaskError(task.error, appId));
       error.code = task.error && task.error.code;
+      error.named = true; // the line names its app (G5, G6), or is the server's own
       error.task = task;
       throw error;
     }
@@ -319,11 +331,13 @@ window.plainError = function plainError(err) {
   return CR_TASK_FAILED;
 };
 
-window.friendlyTaskError = function friendlyTaskError(taskError) {
-  if (!taskError) return CR_TASK_FAILED;
+window.friendlyTaskError = function friendlyTaskError(taskError, appId) {
+  const app = appId ? CR_APP_NAMES[appId] || appId : null;
+  if (!taskError) return _crTaskFailed(app);
+  if (app && taskError.code === 'response_truncated') return _crTruncated(app);
   const line = _crFriendly(taskError.code) || taskError.plain;
   if (!line) console.error('task failed', taskError.code, taskError.detail || taskError.message);
-  return line || CR_TASK_FAILED;
+  return line || _crTaskFailed(app);
 };
 
 

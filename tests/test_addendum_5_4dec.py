@@ -37,4 +37,7 @@ def test_the_link_heads_the_email_with_the_run_and_the_name_is_plain_text(tmp_pa
 
 
 def test_the_changed_files_carry_new_versions():
-    assert "trial.js?v=202612041330" in HTML and "trial.css?v=202612041330" in HTML
+    # No older than Addendum 5's versions (a later change moves them on: CD's handoff of 7 Dec moved trial.js).
+    import re
+    for name in ("trial.js", "trial.css"):
+        assert int(re.search(name.replace(".", r"\.") + r"\?v=(\d{12})", HTML).group(1)) >= 202612041330, name

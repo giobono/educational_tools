@@ -538,10 +538,17 @@
     renderSteps(current()); renderNext(current());
   }
   function concepts(list, withTarget, withFailed) { return list.length ? list.map((c) => esc(c.concept) + (withTarget && c.towards ? ` <span class="tr-small">(towards ${esc(c.towards)})</span>` : '') + (withFailed && (c.failed_test_plain || c.failed_test) ? ` <span class="tr-small">(${esc(c.failed_test_plain || c.failed_test)})</span>` : '')).join(', ') : '<span class="tr-small">none</span>'; }
-  // AD's Addendum 3, C3 (PENDING CD): "best" says among what: the run's own range.
+  // AD's Addendum 3, C3: "best" says among what: the run's own range.
   function triedRange(f) {
     const ks = (f.by_k || []).filter((r) => r.evaluated !== false).map((r) => r.k);
-    return ks.length ? `${Math.min(...ks)} to ${Math.max(...ks)}` : 'the numbers tried';
+    return ks.length ? `${Math.min(...ks)} to ${Math.max(...ks)}` : null;
+  }
+  // CD's handoff of 7 Dec 2026, G1: the same claim in two sentences. A run with
+  // no tried range recorded keeps the line as built before.
+  function chosenLine(nf, f) {
+    const range = triedRange(f);
+    return range ? `${nf}. CorRes tried ${range} groups; ${f.k} held up best.`
+      : `${nf}, with ${cnt(f.k, 'group')} the number that held up best of those tried.`;
   }
   function renderFrames() {
     const f = frames;
@@ -580,7 +587,7 @@
     $$('input.tr-name').forEach((inp) => { inp.onchange = async () => { await call('POST', `/runs/${run.run_id}/frames/${inp.dataset.frame}/name`, { name: inp.value }); refreshFrames(); }; });
     if (f.consensus) heat($('#sd-canvas'), f.consensus.concepts, f.consensus.values, false);
     const nf = `${cnt(f.number_of_frames, 'frame')} among ${cnt(+f.number_of_groups, 'group')}`;
-    $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${nf}, with ${cnt(f.k, 'group')} the number that held up best of those tried (${triedRange(f)}).${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
+    $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${chosenLine(nf, f)}${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
       <table class="tr-k"><tr><th>Number of groups</th>${f.by_k.map((r) => `<td>${r.k}</td>`).join('')}</tr><tr><th>How well it held up${tip('p5.chosen.table')}</th>${f.by_k.map((r) => `<td>${r.evaluated ? r.reproducibility.toFixed(3) : 'not tried'}</td>`).join('')}</tr></table>
       ${f.compositional ? `<p class="tr-small">Your values are shares of a whole, so some of the 'together' and 'apart' between concepts is forced by the arithmetic. Read the frames with that in mind. Who voices each frame is not affected.${tip('p5.compositional')}</p>` : ''}
       <details class="tr-settings tr-small" id="values-used"><summary>Settings used in this run (all provisional)</summary><p id="values-used-text"></p></details>`;

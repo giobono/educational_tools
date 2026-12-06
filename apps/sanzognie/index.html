@@ -13,13 +13,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202612041200"></script>
+<script src="/edu_common.js?v=202612070900"></script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
   <script src="/apps/common/metering_strings.js?v=202612041200"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
-  <script src="/apps/common/metering.js?v=202612041200"></script>
+  <script src="/apps/common/metering.js?v=202612070900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'sanzognie' }));</script>
   <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
@@ -218,7 +218,7 @@ async function loadCheckpoint(file) {
       checkpointZone.appendChild(cb);
     }
     checkReady();
-  /* AD's Addendum 3 of 4 Dec 2026, §3.1 (PENDING CD): no exception text on the page. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that checkpoint file. Check it's one sanzognie saved, then try again."); }
+  /* AD's Addendum 3 of 4 Dec 2026, §3.1: no exception text on the page; CD's G7 keeps the line. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that checkpoint file. Check it's one sanzognie saved, then try again."); }
 }
 
 function parseCheckpointCSV(text) {
@@ -313,7 +313,7 @@ async function loadTypology(file) {
       typologyZone.appendChild(cb);
     }
     checkReady();
-  /* AD's Addendum 3 of 4 Dec 2026, §3.1 (PENDING CD): no exception text on the page. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that typology file. Check it's the list gioianie gave you, then try again."); }
+  /* AD's Addendum 3 of 4 Dec 2026, §3.1: no exception text on the page; CD's G7 keeps the line. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that typology file. Check it's the list gioianie gave you, then try again."); }
 }
 
 // A typology that is still gioianie's candidate list, taken forward without
@@ -647,7 +647,7 @@ async function runCoding(opts = {}) {
       }
     }
     // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. PENDING CD.
-    if (!window.ArtieMetering.handled(err)) showError(`sanzognie stopped while coding: ${window.plainError(err)}`);
+    if (!window.ArtieMetering.handled(err)) showError(err && err.named && /^sanzognie /.test(err.message || '') ? err.message : `sanzognie stopped while coding: ${window.plainError(err)}`);
   }
 }
 

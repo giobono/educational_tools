@@ -576,9 +576,11 @@
       case 'identity_unavailable': line('S14'); return true;      // the token may be fine: no sign-in redirect
       case 'terms_not_configured': line('S15'); return true;
       case 'model_not_available':
-        // A user should never see this; a technical line, and the console.
-        console.error('model_not_available', err.detail || err);
-        showPanel('technical', `<p class="artie-technical">${esc(err.code)}: ${esc(err.message)}</p>`);
+        // Shown only if a model is withdrawn. CD's handoff of 7 Dec 2026, G8:
+        // a plain line naming the app; the code goes to the console, not the page.
+        console.error('model_not_available', err.code, err.message, err.detail || err);
+        showPanel('technical', `<p class="cr-gate-body">${esc(`${appName() || 'This app'} can't run this task right now: `
+          + "the AI model it uses isn't available. Please try again later, or write to info@ebono.au.")}</p>`);
         return true;
       case 'unauthenticated': window.signIn(window.location.href); return true;
       default: return false;
