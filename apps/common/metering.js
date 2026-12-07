@@ -281,7 +281,7 @@
     if (!el) return;
     const p = currentProject();
     if (!state.signedIn || !p) { el.innerHTML = ''; return; }
-    const text = bannerKind(p) === 'S17' ? withLinks(str('S17.text')) : esc(bannerText(p));
+    const text = bannerKind(p) === 'S17' ? s17Text() : esc(bannerText(p));
     el.innerHTML = `<div class="artie-banner" data-warning="${p.warning || ''}" role="status">
       <span>${text}</span>
       <span class="artie-banner-controls">
@@ -290,6 +290,16 @@
       </span></div>`;
     $('artie-account-btn').onclick = () => { state.accountOpen = !state.accountOpen; renderBanner(); renderAccount(); };
     $('artie-signout-btn').onclick = () => window.signOut();
+    const up = $('artie-s17-topup');
+    if (up) up.onclick = () => openBuy();
+  }
+  // S17 (CD, 8 Dec 2026): "Top up your allowance." opens the purchase
+  // screen while top-ups are on; otherwise it stays plain text.
+  function s17Text() {
+    const phrase = 'Top up your allowance';
+    const text = withLinks(str('S17.text'));
+    if (!topupsOn() || text.indexOf(phrase) < 0) return text;
+    return text.replace(phrase, `<button type="button" id="artie-s17-topup" class="artie-link-btn">${phrase}</button>`);
   }
 
   // S18. Before every run: the project it charges, and a way to change it,
