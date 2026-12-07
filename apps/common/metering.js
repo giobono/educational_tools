@@ -313,7 +313,7 @@
     const opts = packs().map((k, i) => `<label class="artie-pack"><input type="radio" name="artie-pack" value="${esc(k.name)}" ${i === 0 ? 'checked' : ''}>
       <span>${esc(fmt(str('S19.pack'), { pack_aud: k.aud }))}</span></label>`).join('');
     showPanel('buy', `<h2 class="cr-gate-title">${esc(str('S19.heading'))}</h2>
-      <p class="cr-gate-body">${esc(fmt(str('S19.body'), { project: p.name }))}</p>
+      <p class="cr-gate-body">${esc(fmt(str('S19.body'), { project: projectName(p) }))}</p>
       <div class="artie-packs">${opts}</div>
       <button type="button" class="cr-gate-action" id="artie-buy-btn">${esc(str('S19.button'))}</button>`);
     $('artie-buy-btn').onclick = () => {
@@ -370,7 +370,7 @@
       const body = res.ok ? await res.json() : {};
       if (body.credited) {
         try { sessionStorage.removeItem('artie.topup'); } catch (_) { /* private mode */ }
-        showPanel('buy', `<p class="cr-gate-body">${esc(fmt(str('S19.done'), { pack_aud: kept.aud || '', project: p.name }))}</p>`);
+        showPanel('buy', `<p class="cr-gate-body">${esc(fmt(str('S19.done'), { pack_aud: kept.aud || '', project: projectName(p) }))}</p>`);
         refresh().catch(() => {});
         return;
       }
