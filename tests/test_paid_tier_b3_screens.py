@@ -75,7 +75,7 @@ def _text(html):
 def test_the_new_strings_are_cds_verbatim():
     s = STRINGS.read_text(encoding="utf-8")
     for text in [
-        "This project has no allowance this month. Contact us to get started.",
+        "This project has no allowance this month. Top up your allowance.",
         "This run belongs to {project}.",
         "Change project",
         "Add use to this project",
@@ -98,6 +98,16 @@ def test_s17_replaces_100_percent_of_0_and_uploads_are_withheld(tmp_path):
     assert "This project has no allowance this month." in _text(r["banner"])
     assert "100%" not in _text(r["banner"])
     assert r["fileDisabled"] is True                         # R1
+    assert "artie-s17-topup" not in r["banner"]               # top-ups off: plain text
+
+
+def test_s17_tops_up_when_top_ups_are_on(tmp_path):
+    p = _project(allowance=0, used=0, remaining=0, used_pct=100.0)
+    r = _page(tmp_path, p, topups=True)
+    assert "This project has no allowance this month. Top up your allowance." in _text(r["banner"]).replace(" .", ".")
+    assert 'id="artie-s17-topup"' in r["banner"]
+    r = _page(tmp_path, p, topups=True, then="document.getElementById('artie-s17-topup').onclick();")
+    assert "Add use to this project" in _text(r["panel"])
 
 
 def test_s20_on_bought_use_and_uploads_open(tmp_path):

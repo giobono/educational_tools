@@ -108,7 +108,9 @@ window.ARTIE_STRINGS = {
   },
   // S17 — a project with no allowance this month and no bought use
   // (replaces "100% of 0 used")
-  S17: { text: 'This project has no allowance this month. Contact us to get started.' },
+  // CD, 8 Dec 2026 (GE in the CD seat, trace): "Top up your allowance." in
+  // place of "Contact us to get started."; a button to S19 while top-ups are on.
+  S17: { text: 'This project has no allowance this month. Top up your allowance.' },
   // S18 — which project a run charges, shown before the run.
   // CD accepted 7 Dec (OD close of 3 Dec 2026, D6; AD's brief to D2Dev v1.1, §3 row 16):
   // the allowance is per person, as the code is, so "{project}'s allowance" is
