@@ -19,21 +19,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=JetBrains+Mono:wght@400;500&amp;family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="/ebono_brand.css" rel="stylesheet"/>
 <link href="/edu_common.css" rel="stylesheet"/>
-<link href="trial.css?v=202611201130" rel="stylesheet"/>
+<link href="trial.css?v=202612041330" rel="stylesheet"/>
 <!-- The app flag and this app's config (apiBase, requireSignIn), as every app loads them. -->
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202611192000"></script>
+<script src="/edu_common.js?v=202612070940"></script>
 <script>window.enforceAppActive();</script>
 <!-- Sign-in without metering (OD's merge brief of 19 Nov 2026 §3): the shared
      sign-in and the Terms, with no banner and no stop. This is the one CR3
      page that signs people in. -->
 <script src="/apps/common/config.php"></script>
-<script src="/apps/common/metering_strings.js?v=202611192000"></script>
-<script src="/apps/common/signin.js?v=202611212015"></script>
-<script src="/apps/common/metering.js?v=202611192000"></script>
-<link href="/apps/common/metering.css?v=202611192000" rel="stylesheet"/>
-<script src="glossary.js?v=202611201000"></script>
+<script src="/apps/common/metering_strings.js?v=202612070940"></script>
+<script src="/apps/common/signin.js?v=202611251530"></script>
+<script src="/apps/common/metering.js?v=202612070900"></script>
+<link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
+<script src="glossary.js?v=202612032100"></script>
 </head>
 <body>
 <header class="tr-head">
@@ -50,6 +50,11 @@
        of every page that shows a result from MARPOR or MFC-A, linking to the
        full statement. -->
   <div class="tr-rights-line" id="tr-rights" hidden></div>
+  <!-- AD's brief to D2Dev of 1 Dec 2026, items 9 and 12: every stop, and the
+       refusal of another person's run, is shown here and stays until the next
+       action, on whichever page the researcher is on. It was a toast that
+       went after six seconds, and a 3-second stop read as nothing at all. -->
+  <div class="tr-stop" id="tr-stop" role="alert" hidden></div>
 </header>
 <div id="artie-metering"></div>
 
@@ -57,14 +62,14 @@
 
 <!-- Page 1 -->
 <section class="tr-page" id="p1" data-title="Welcome">
-  <p class="tr-eyebrow">corres</p>
+  <p class="tr-eyebrow">CorRes</p>
   <h1 class="tr-title">Correlating Resonance: see the frames in your coded corpus</h1>
   <!-- §1: AD's sighted wording, placed as written. The earlier opening
        ("You have coded…", p1.lede) is replaced; the method's one-sentence
        statement (v3.0 §14) is kept for the article export. -->
   <p class="tr-lede" data-tip-id="p1.lede">CorRes shows the frames in a coded corpus. It finds which of your concepts appear together more often than their frequencies predict, tests whether those groupings hold up when your documents are split in half, and shows who voices each one. It doesn't code text: it works on a file you've already coded, with one row per document and one column per concept.</p>
   <p class="tr-lede">Start with your own coded file, or try one of our sample data sets to see how it works.</p>
-  <div class="tr-choice">
+  <div class="tr-choice" data-requires-signin>
     <div class="tr-way">
       <h3>Upload your own file</h3>
       <button class="tr-btn tr-primary" data-go="p2">Upload your own file</button><span data-tip-id="p1.start"></span>
@@ -93,7 +98,7 @@
 <section class="tr-page" id="p2" data-title="Bring your matrix">
   <h2>Bring your matrix</h2>
   <p data-tip-id="p2.intro">A table with one row per document and one column per concept, saved as a CSV file. Columns that describe each document (who wrote it, when, what kind of document it is) can sit in the same file. Your file stays on this computer.</p>
-  <form id="tr-upload" class="tr-upload">
+  <form id="tr-upload" class="tr-upload" data-requires-signin>
     <input type="file" id="tr-file" accept=".csv,text/csv" required/>
     <label>A short name for this corpus (used in file names) <input type="text" id="tr-cid" value="my_corpus" pattern="[a-z0-9_]+"/></label>
     <button class="tr-btn tr-primary" type="submit">Check my file</button>
@@ -106,7 +111,10 @@
 <section class="tr-page" id="p3" data-title="Check your matrix">
   <h2>Check your file</h2>
   <div class="tr-callout" id="p3-opening"></div>
+  <!-- AD's brief to D2Dev of 1 Dec 2026, item 8: below either minimum, said before the run. -->
+  <div id="p3-precheck"></div>
   <div id="p3-summary"></div>
+  <div id="p3-marks"></div>
   <div id="p3-questions"></div>
   <div id="p3-roles"></div>
   <div class="tr-framing">
@@ -161,13 +169,21 @@
   </div>
   <div id="p5-chosen"></div>
   <div id="p5-where" class="tr-where"></div>
+  <!-- The side step to pluralitie, straight after Your frames (AD's dispatch
+       of 27 Nov 2026 §1 item 1.2; OD's brief to D2Dev of 27 Nov, row 1). It
+       was on page 7 from 27 Nov morning (OD's amendment 1). Shown only where
+       pluralitie is switched on. CD accepted 7 Dec: OD's brief replaces this panel's
+       words with CD's strings, and CD's handoff of 27 Nov has none for it,
+       so D2Dev's words stand until CD writes them. -->
+  <div class="tr-basket" id="p5-next" hidden><h3>Next: what the frames mean</h3><p>CorRes has shown you the frames. pluralitie takes this analysis as it stands and helps you define and discuss each frame, before you come back here for the reviewer's checks.</p>
+    <a class="tr-btn tr-primary" id="p5-pluralitie">Continue in pluralitie</a></div>
   <div class="tr-steptime" id="p5-time"></div>
   <div class="tr-notes" data-page="page 5"></div>
 </section>
 
 <!-- Page 6 -->
 <section class="tr-page" id="p6" data-title="Firm up">
-  <h2>Firm up: the checklist<span data-tip-id="p6.title"></span></h2>
+  <h2>Firm up: the checklist</h2>
   <div id="p6-review" class="tr-review" hidden></div>
   <!-- AD's note of 23 Nov 2026 §2: for a researcher's own file, the offer of the checks in place of the checklist. -->
   <div id="p6-ask" class="tr-ask" hidden></div>
@@ -175,6 +191,10 @@
   <div id="p6-variations"></div>
   <div id="p6-bridging"></div>
   <details class="tr-notin"><summary>Analyses not in this version</summary><ul id="p6-notin"></ul></details>
+  <!-- AD's brief to D2Dev of 3 Dec 2026 v1.1, §2 row 5: page 6 offers the same
+       side step as page 5, and only while pluralitie is on at this host. CD accepted 7 Dec. -->
+  <div class="tr-basket" id="p6-next" hidden><h3>What the frames mean</h3><p>pluralitie takes this analysis as it stands and helps you define and discuss each frame. Come back here for the reviewer's checks.</p>
+    <a class="tr-btn tr-primary" id="p6-pluralitie">Continue in pluralitie</a></div>
   <div class="tr-steptime" id="p6-time"></div>
   <div class="tr-notes" data-page="page 6"></div>
 </section>
@@ -202,14 +222,14 @@
 </footer>
 <div class="tr-toast" id="tr-toast" hidden></div>
 <div class="tr-pop" id="tr-pop" role="tooltip" hidden></div>
-<script src="trial.js?v=202611241000"></script>
+<script src="trial.js?v=202612070940"></script>
 <script>
   // requireSignIn false in this app's config runs the page with no sign-in
   // (the switch, §3). Otherwise the shared panel shows S1 when signed out and
   // the Terms when they are owed; there is no allowance here, so no banner.
   document.addEventListener('DOMContentLoaded', () => {
     const c = window.CORRES_CONFIG || {};
-    if (c.requireSignIn !== false && window.ArtieMetering) window.ArtieMetering.init({ appId: 'corres', banner: false });
+    if (c.requireSignIn !== false && window.ArtieMetering) window.ArtieMetering.init({ appId: 'corres', banner: false, accountBar: true });
   });
 </script>
 </body>

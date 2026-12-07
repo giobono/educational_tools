@@ -16,11 +16,21 @@
 // The app id keeps its digits and underscores, so corres_v2 (the earlier
 // CorRes app, moved aside for CR3: OD's merge brief of 19 Nov 2026 §2.2)
 // survives the cleaning and reaches the allow-list.
-$app  = preg_replace('/[^a-z0-9_]/', '', $_GET['app'] ?? '');
-$page = preg_replace('/[^a-z0-9_.-]/', '', $_GET['page'] ?? 'index.html');
+$app  = $_GET['app'] ?? '';
+$app  = is_string($app) ? preg_replace('/[^a-z0-9_]/', '', $app) : '';
+
+// The gate serves only pages (OD's brief to D2Dev of 29 Nov 2026 §1). `page`
+// comes from the address: `.htaccess` hands on the address's own query after
+// the gate's, so `/apps/corres/?page=config.php` reached this line, and until
+// 29 Nov it answered with that script's source, read as HTML (D2Dev's return
+// of 28 Nov §4). The name is now taken whole or not at all: letters, digits,
+// underscores and hyphens, then `.html`. Nothing is stripped to make a bad
+// name good, so a slash, `..`, a second dot or any other extension is a 404.
+$page = $_GET['page'] ?? 'index.html';
+$isPage = is_string($page) && preg_match('/\A[A-Za-z0-9_-]+\.html\z/', $page) === 1;
 
 $allowed = ['gioianie', 'sanzognie', 'corres', 'corres_v2', 'pluralitie'];
-if (!in_array($app, $allowed, true) || strpos($page, '..') !== false) {
+if (!in_array($app, $allowed, true) || !$isPage) {
     http_response_code(404);
     exit;
 }

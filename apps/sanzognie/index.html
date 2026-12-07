@@ -13,19 +13,19 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202611190100"></script>
+<script src="/edu_common.js?v=202612070940"></script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202611190100"></script>
-  <script src="/apps/common/signin.js?v=202611212015"></script>
-  <script src="/apps/common/metering.js?v=202611190100"></script>
+  <script src="/apps/common/metering_strings.js?v=202612070940"></script>
+  <script src="/apps/common/signin.js?v=202611251530"></script>
+  <script src="/apps/common/metering.js?v=202612070900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'sanzognie' }));</script>
-  <link href="/apps/common/metering.css?v=202611190100" rel="stylesheet"/>
+  <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
 <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
 <link href="/edu_common.css?v=202608231842" rel="stylesheet"/>
-<link href="sanzognie.css?v=202608231842" rel="stylesheet"/></head>
+<link href="sanzognie.css?v=202612011035" rel="stylesheet"/></head>
 <body>
 <div id="edu-header" class="cr-nav"></div>
 <div class="workspace">
@@ -126,6 +126,7 @@
 <span class="run-note" id="run-note">Load typology and corpus to begin</span>
 </div>
 <div id="error-display"></div>
+<div id="sz-leftout"></div>
 <!-- ── Progress ── -->
 <div class="progress-panel" id="progress-panel">
 <div class="progress-header">
@@ -156,9 +157,7 @@
 <tbody id="dtm-tbody"></tbody>
 </table>
 </div>
-<div style="margin-top:0.75rem;font-family:var(--font-display);font-style:italic;font-size:0.78rem;color:var(--ink-light);">
-      Cells highlighted in amber indicate low-confidence scores flagged by the LLM. Proceed to Phase 3.2 for threshold setting and binarisation.
-    </div>
+<div id="dtm-caption" style="margin-top:0.75rem;font-family:var(--font-display);font-style:italic;font-size:0.78rem;color:var(--ink-light);"></div>
 </div>
 </div>
 <script>
@@ -219,7 +218,7 @@ async function loadCheckpoint(file) {
       checkpointZone.appendChild(cb);
     }
     checkReady();
-  } catch (err) { showError('Could not load checkpoint: ' + err.message); }
+  /* AD's Addendum 3 of 4 Dec 2026, §3.1: no exception text on the page; CD's G7 keeps the line. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that checkpoint file. Check it's one sanzognie saved, then try again."); }
 }
 
 function parseCheckpointCSV(text) {
@@ -291,16 +290,19 @@ async function loadTypology(file) {
     const text = await file.text();
     typology = parseTypologyCSV(text);
     if (!typology.length) throw new Error('No concepts found');
+    // AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (CD accepted 7 Dec).
+    typologyUnmerged = isUnmerged(text) ? typology.length : null;
     typologyZone.classList.add('loaded');
     typologyZone.querySelector('.upload-icon').textContent = '✓';
     typologyZone.querySelector('.upload-text').textContent = `${file.name}`;
-    document.getElementById('typology-count').textContent = `${typology.length} concepts loaded`;
+    document.getElementById('typology-count').textContent = `${typology.length} concepts loaded`
+      + (typologyUnmerged ? `. ${unmergedLine(typologyUnmerged)}` : '');
 
     if (!typologyZone.querySelector('.upload-clear')) {
       const cb = document.createElement('button');
       cb.className = 'upload-clear'; cb.textContent = '✕';
       cb.addEventListener('click', e => {
-        e.stopPropagation(); typology = [];
+        e.stopPropagation(); typology = []; typologyUnmerged = null;
         typologyZone.classList.remove('loaded');
         typologyZone.querySelector('.upload-icon').textContent = '📋';
         typologyZone.querySelector('.upload-text').innerHTML = '<strong>Drop CSV here</strong> or click to browse';
@@ -311,8 +313,17 @@ async function loadTypology(file) {
       typologyZone.appendChild(cb);
     }
     checkReady();
-  } catch (err) { showError('Could not load typology: ' + err.message); }
+  /* AD's Addendum 3 of 4 Dec 2026, §3.1: no exception text on the page; CD's G7 keeps the line. */ } catch (err) { console.error(err); showError("sanzognie couldn't read that typology file. Check it's the list gioianie gave you, then try again."); }
 }
+
+// A typology that is still gioianie's candidate list, taken forward without
+// the merge step, says so in its header (gioianie Phase 1 writes it). The
+// fact goes on with the matrix, in its header too (§3.3).
+let typologyUnmerged = null;
+function isUnmerged(text) {
+  return /^# (Unmerged: gioianie's candidate list|CORRELATING RESONANCE — PHASE 1 CANDIDATE TERM LIST)/m.test(text);
+}
+function unmergedLine(n) { return `You've skipped consolidation, so this typology goes forward unmerged, with ${n} concepts.`; }
 
 function parseTypologyCSV(text) {
   const concepts = [];
@@ -376,8 +387,16 @@ function addFiles(files) {
   const existing   = new Set(corpusDocs.map(d => d.name));
   const newFiles   = validFiles.filter(f => !existing.has(f.name));
 
+  // AD's walk of 1 Dec 2026, item 4: each label names its own file, numbered
+  // one after another. The number was `corpusDocs.length + i + 1` with the
+  // list growing inside the loop, so it went 1, 3, 5…; and the files came in
+  // whatever order the browser listed them (doc-35 first). A selection is
+  // taken in its files' name order, numbers compared as numbers, after any
+  // already added.
+  newFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+  const start = corpusDocs.length;
   newFiles.forEach((f, i) => {
-    const n    = corpusDocs.length + i + 1;
+    const n    = start + i + 1;
     const id   = `DOC${String(n).padStart(3,'0')}_${f.name.replace(/\.[^.]+$/,'').substring(0,12)}`;
     corpusDocs.push({ id, name: f.name, file: f, size: f.size, text: null });
   });
@@ -433,10 +452,34 @@ function checkReady() {
     `Ready — ${typology.length} concepts · ${corpusDocs.length} documents`;
 }
 
-// ── Main run ──────────────────────────────────────────────────────────
-document.getElementById('run-btn').addEventListener('click', runCoding);
+// ── Documents not coded, in plain words (AD's brief to D2Dev of 1 Dec 2026,
+// items 2, 3 and 6, §2.3). CD accepted 7 Dec: item 2's and 3's lines are AD's
+// drafts; the other two are D2Dev's. Each names its file and its reason.
+const SZ_LINES = {
+  coding_too_long:       "sanzognie couldn't code {file}: the answer was too long to finish. You weren't charged for it. Try it again.",
+  coding_parse_failed:   "sanzognie couldn't code {file}: its answer couldn't be read. Try it again.",
+  coding_upstream_error: "sanzognie couldn't code {file}: the service didn't answer. Try it again.",
+  not_reached:           "{file}: not coded. Your allowance for this month is used.",
+};
+// The reason alone, for the coded matrix's header (§2.3.4).
+const SZ_REASONS = {
+  coding_too_long: 'the answer was too long to finish',
+  coding_parse_failed: "its answer couldn't be read",
+  coding_upstream_error: "the service didn't answer",
+  not_reached: "your allowance for this month is used",
+};
+function szName(docId) { const d = corpusDocs.find(x => x.id === docId); return d ? d.name : docId; }
+function szLine(code, docId) { return (SZ_LINES[code] || SZ_LINES.coding_upstream_error).replace('{file}', szName(docId)); }
+// The last run's coded rows as the server holds them (concept_id-keyed), so
+// "Try again" sends them back as existing_dtm and codes only the documents
+// left out; and what the last run left out.
+let lastRun = null;
+const SZ_PARTIAL_LABEL = 'Download the coded documents so far (CSV)';
 
-async function runCoding() {
+// ── Main run ──────────────────────────────────────────────────────────
+document.getElementById('run-btn').addEventListener('click', () => runCoding());
+
+async function runCoding(opts = {}) {
   clearError();
   isRunning = true;
   checkReady();
@@ -460,9 +503,11 @@ async function runCoding() {
     console.warn('runCoding: typology had no Concept_ID column — synthetic IDs assigned this run. A later re-scoring run against a different or reordered typology CSV may not align cleanly with this DTM.');
   }
 
-  // Identify which corpus docs still need coding
-  const pending = corpusDocs.filter(d => !priorRows[d.name]);
-  const skipped = corpusDocs.filter(d =>  priorRows[d.name]);
+  // Identify which corpus docs still need coding. "Try again" (§2.3.2)
+  // codes only the documents the last run left out.
+  const pending = opts.only ? corpusDocs.filter(d => opts.only.includes(d.id)) : corpusDocs.filter(d => !priorRows[d.name]);
+  const skipped = opts.only ? [] : corpusDocs.filter(d =>  priorRows[d.name]);
+  document.getElementById('sz-leftout').innerHTML = '';
 
   // Reset progress UI
   const progressPanel = document.getElementById('progress-panel');
@@ -477,7 +522,7 @@ async function runCoding() {
     addBatchDivider(0, 0, `${skipped.length} document${skipped.length > 1 ? 's' : ''} already coded — skipped from checkpoint`);
   }
 
-  const existingDtm = buildExistingDtmRows(priorRows, typologyWithIds);
+  const existingDtm = opts.only && lastRun ? lastRun.rows : buildExistingDtmRows(priorRows, typologyWithIds);
 
   if (pending.length === 0) {
     isRunning = false;
@@ -541,6 +586,8 @@ async function runCoding() {
     },
     mode,
     existing_dtm: existingDtm.length ? existingDtm : null,
+    // A retry after an answer was too long starts at the larger cap (§2.3.2).
+    longer: !!opts.longer,
   };
 
   try {
@@ -550,6 +597,8 @@ async function runCoding() {
     });
 
     dtmRows = reconstructDtmRows(dtm, typologyWithIds);
+    const leftOut = (dtm.provenance && dtm.provenance.left_out) || [];
+    lastRun = { rows: dtm.rows || [], leftOut, typologyWithIds, mode };
 
     pending.forEach((doc, i) => {
       const row = dtmRows.find(r => r.docId === doc.id);
@@ -558,7 +607,8 @@ async function runCoding() {
         updateProgressItem(i, row.method === 'vision' ? 'vision' : 'done',
           `${importantCount} important${row.method === 'vision' ? ' [vision]' : ''}`);
       } else {
-        updateProgressItem(i, 'error', 'coding failed — see excluded_documents in DTM provenance');
+        const lo = leftOut.find(x => x.doc_id === doc.id);
+        updateProgressItem(i, 'skip', szLine(lo && lo.code, doc.id));
       }
     });
 
@@ -567,15 +617,52 @@ async function runCoding() {
     document.getElementById('progress-bar').classList.add('done');
     setProgress(pending.length, pending.length);
 
-    exportDTM(dtmRows, typologyWithIds, mode, true);
+    const info = { leftOut };
+    exportDTM(dtmRows, typologyWithIds, mode, true, info);
     flashCheckpoint();
-    renderDTMPreview(dtmRows, typologyWithIds, mode);
+    renderDTMPreview(dtmRows, typologyWithIds, mode, info);
+    renderLeftOut(leftOut);
   } catch (err) {
-    if (!window.ArtieMetering.handled(err)) showError(`Error during document coding: ${err.message}`);
     isRunning = false;
     checkReady();
     document.getElementById('progress-bar').classList.add('done');
+    // A stop (item 3, item 6): the queued documents say they were not coded,
+    // and the coded rows the server kept are offered as a partial matrix in
+    // a full run's form. The task record stays behind it, on the stop panel.
+    const kept = err && err.code === 'allowance_exhausted' && err.task && err.task.result && err.task.result.kept;
+    if (err && err.code === 'allowance_exhausted') {
+      const notReached = new Set((kept && kept.not_reached) || []);
+      const leftIds = new Set(((kept && kept.left_out) || []).map(x => x.doc_id));
+      const codedIds = new Set(((kept && kept.rows) || []).map(r => r.doc_id));
+      pending.forEach((doc, i) => {
+        if (codedIds.has(doc.id) || leftIds.has(doc.id)) return;
+        if (!kept || notReached.has(doc.id) || !codedIds.has(doc.id)) updateProgressItem(i, 'skip', szLine('not_reached', doc.id));
+      });
+      if (kept && (kept.rows || []).length) {
+        lastRun = { rows: kept.rows, leftOut: kept.left_out || [], typologyWithIds, mode };
+        dtmRows = reconstructDtmRows({ rows: kept.rows, provenance: { left_out: kept.left_out || [] } }, typologyWithIds);
+        const info = { partial: SZ_REASONS.not_reached, leftOut: kept.left_out || [], notReached: kept.not_reached || [] };
+        renderDTMPreview(dtmRows, typologyWithIds, mode, info);
+        renderLeftOut(kept.left_out || []);
+      }
+    }
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
+    if (!window.ArtieMetering.handled(err)) showError(err && err.named && /^sanzognie /.test(err.message || '') ? err.message : `sanzognie stopped while coding: ${window.plainError(err)}`);
   }
+}
+
+// §2.3.1–2: each document left out, with its reason, and one "Try again"
+// that codes only those, at the larger cap where an answer was too long.
+// The coded documents are kept and sent back, so nothing is coded twice.
+// Not an error (§2.3.5): a decision for the researcher.
+function renderLeftOut(leftOut) {
+  const box = document.getElementById('sz-leftout');
+  if (!leftOut || !leftOut.length) { box.innerHTML = ''; return; }
+  const longer = leftOut.some(x => x.code === 'coding_too_long');
+  box.innerHTML = `<div class="sz-leftout"><p><strong>sanzognie couldn't process ${leftOut.length} of your documents</strong></p><p>Nothing is wrong with the rest of your work. Choose below what to do with these.</p>
+    <ul>${leftOut.map(x => `<li>${escHtml(szLine(x.code, x.doc_id))}</li>`).join('')}</ul>
+    <button class="dtm-btn" id="sz-retry">Try ${leftOut.length === 1 ? 'it' : 'them'} again</button></div>`;
+  document.getElementById('sz-retry').onclick = () => runCoding({ only: leftOut.map(x => x.doc_id), longer });
 }
 
 // ── Resume: convert priorRows (term-keyed, from a checkpoint CSV) into the
@@ -632,11 +719,13 @@ function reconstructDtmRows(dtm, typologyWithIds) {
     return { docId: r.doc_id, docName, scores, lowConf, method: r.extraction_method };
   });
 
-  const excludedIds = (dtm.provenance && dtm.provenance.excluded_documents) || [];
+  const leftOut = (dtm.provenance && dtm.provenance.left_out) || [];
+  const excludedIds = leftOut.length ? leftOut.map(x => x.doc_id) : ((dtm.provenance && dtm.provenance.excluded_documents) || []);
   excludedIds.forEach(docId => {
     if (rows.some(r => r.docId === docId)) return;
     const known = corpusDocs.find(d => d.id === docId);
-    rows.push({ docId, docName: known ? known.name : docId, scores: {}, lowConf: [], error: 'coding failed' });
+    const lo = leftOut.find(x => x.doc_id === docId);
+    rows.push({ docId, docName: known ? known.name : docId, scores: {}, lowConf: [], error: (lo && lo.code) || 'coding_upstream_error' });
   });
 
   return rows;
@@ -657,7 +746,7 @@ function updateCodingProgressFromTask(progress, pendingDocs) {
     const doc = pendingDocs[i];
     if (failedIds.has(doc.id)) {
       const failure = progress.failed_items.find(f => f.ref === doc.id);
-      updateProgressItem(i, 'error', (failure && failure.error && failure.error.detail) || 'coding failed');
+      updateProgressItem(i, 'skip', szLine(failure && failure.error && failure.error.code, doc.id));
     } else {
       updateProgressItem(i, 'done', '…');
     }
@@ -665,18 +754,40 @@ function updateCodingProgressFromTask(progress, pendingDocs) {
 }
 
 
+// AD's brief to D2Dev of 2 Dec 2026, §2 row 11 and §4 (CD accepted 7 Dec): the
+// caption claims only what sanzognie does, gives the share of marked cells,
+// and names the next step's app. It was "Cells highlighted in amber indicate
+// low-confidence scores flagged by the LLM. Proceed to Phase 3.2 …". The
+// marked cells also read [?] in the table, so the mark isn't colour alone.
+function markedCaption(rows, concepts) {
+  const coded = rows.filter(r => !r.error);
+  const total = coded.length * concepts.length;
+  const n = coded.reduce((k, r) => k + (r.lowConf || []).length, 0);
+  if (!total) return '';
+  if (!n) return `None of the ${total} cells is marked [?]. Take this file to CorRes.`;
+  const share = Math.round(1000 * n / total) / 10;
+  return `${n} of ${total} cells (${share}%) are marked [?]: sanzognie gave them a low-confidence score. Take this file to CorRes, where you'll correct or accept each marked cell.`;
+}
+
 // ── DTM export ────────────────────────────────────────────────────────
-function exportDTM(rows, concepts, mode, isCheckpoint = false) {
+function exportDTM(rows, concepts, mode, isCheckpoint = false, info = {}) {
   const isRating = mode === 'rating';
-  const label    = isCheckpoint ? `Checkpoint_${rows.length}docs` : 'Final';
+  // A document left out is named in the header (§2.3.4), never written as a
+  // row of zeros: zeros are data, and would say every concept was absent.
+  const coded    = rows.filter(r => !r.error);
+  const leftOut  = info.leftOut || [];
+  const label    = info.partial ? `Partial_${coded.length}docs` : isCheckpoint ? `Checkpoint_${coded.length}docs` : 'Final';
   const lines    = [
     `# CORRELATING RESONANCE — DOCUMENT-TERM MATRIX`,
-    `# ${isCheckpoint ? 'CHECKPOINT' : 'FINAL'} · ${rows.length} documents coded · ${new Date().toLocaleString()}`,
+    `# ${info.partial ? 'PARTIAL' : isCheckpoint ? 'CHECKPOINT' : 'FINAL'} · ${coded.length} documents coded · ${new Date().toLocaleString()}`,
+    // CD accepted 7 Dec: the three lines below are D2Dev's (AD's brief of 1 Dec 2026, items 6 and §2.3.4).
+    ...(info.partial ? [`# Partial: the run stopped before every document was coded, because ${info.partial}.`] : []),
+    ...leftOut.map(x => `# Left out: ${szName(x.doc_id)} (${SZ_REASONS[x.code] || SZ_REASONS.coding_upstream_error})`),
+    ...(typologyUnmerged ? [`# Unmerged typology: ${unmergedLine(typologyUnmerged)}`] : []),
+    ...((info.notReached || []).length ? [`# Not coded: ${info.notReached.length} document${info.notReached.length === 1 ? '' : 's'} (${SZ_REASONS.not_reached})`] : []),
     `# Coding mode: ${isRating ? 'Rating (0-3)' : 'Frequency count'}`,
     `# ${isRating ? 'Scale: 0=Absent, 1=Mentioned, 2=Important, 3=Central' : 'Values are paragraph-level mention counts'}`,
-    `# Cells marked [?] indicate low-confidence scores flagged by the LLM`,
-    `#`,
-    `# Proceed to Phase 3.2 to set thresholds and binarise this matrix.`,
+    ...(markedCaption(rows, concepts) ? [`# ${markedCaption(rows, concepts)}`] : []),
     `#`
   ];
 
@@ -695,7 +806,7 @@ function exportDTM(rows, concepts, mode, isCheckpoint = false) {
   lines.push(header.join(','));
 
   // Data rows
-  rows.forEach(r => {
+  coded.forEach(r => {
     const cells = [
       csvCell(r.docId),
       csvCell(r.docName),
@@ -717,16 +828,19 @@ function exportDTM(rows, concepts, mode, isCheckpoint = false) {
 }
 
 // ── DTM preview render ────────────────────────────────────────────────
-function renderDTMPreview(rows, concepts, mode) {
+function renderDTMPreview(rows, concepts, mode, info = {}) {
   const isRating = mode === 'rating';
   const panel    = document.getElementById('dtm-panel');
   const coded    = rows.filter(r => !r.error).length;
   const errors   = rows.filter(r => r.error).length;
   const lowConf  = rows.reduce((n, r) => n + (r.lowConf || []).length, 0);
+  rows = rows.filter(r => !r.error);
 
+  // CD accepted 7 Dec: "Partial matrix" and "not coded" are D2Dev's (item 6).
   document.getElementById('dtm-summary').innerHTML =
-    `DTM complete — <em>${coded} documents coded</em>, ${concepts.length} concepts` +
-    (errors   ? ` · <span style="color:var(--accent)">${errors} errors</span>` : '') +
+    (info.partial ? `Partial matrix: <em>${coded} documents coded</em> before the stop, ${concepts.length} concepts`
+                  : `Matrix complete: <em>${coded} documents coded</em>, ${concepts.length} concepts`) +
+    (errors   ? ` · <span style="color:var(--accent)">${errors} not coded</span>` : '') +
     (lowConf  ? ` · <span style="color:var(--warning)">${lowConf} low-confidence cells</span>` : '');
 
   // Build table — show first 40 docs max in preview
@@ -757,8 +871,8 @@ function renderDTMPreview(rows, concepts, mode) {
       const td   = document.createElement('td');
       const val  = r.scores?.[c.term] ?? 0;
       const isLC = (r.lowConf || []).includes(c.term);
-      td.textContent = val || '·';
-      if (isLC) td.classList.add('low-conf-cell');
+      td.textContent = (val || '·') + (isLC ? ' [?]' : '');
+      if (isLC) { td.classList.add('low-conf-cell'); td.title = 'Marked [?]: a low-confidence score'; }
       if (isRating) {
         if (val === 0) td.classList.add('score-0');
         else if (val === 1) td.classList.add('score-1');
@@ -780,8 +894,16 @@ function renderDTMPreview(rows, concepts, mode) {
     tbody.appendChild(tr);
   }
 
+  document.getElementById('dtm-caption').textContent = markedCaption(rows, concepts);
+
   // Wire export buttons
-  document.getElementById('export-full-btn').onclick = () => exportDTM(rows, concepts, mode, false);
+  document.getElementById('export-full-btn').onclick = () => exportDTM(rows, concepts, mode, false, info);
+  document.getElementById('export-full-btn').textContent = info.partial ? '↓ ' + SZ_PARTIAL_LABEL : '↓ Export full DTM';
+  // §2 row 10: S7's link, on a stop that kept rows, is this button in the
+  // page's own words, and gives the same CSV.
+  if (info.partial && window.ArtieMetering && window.ArtieMetering.setPartial) {
+    window.ArtieMetering.setPartial(SZ_PARTIAL_LABEL, () => exportDTM(rows, concepts, mode, false, info));
+  }
   document.getElementById('export-json-btn').onclick = () =>
     download(`CR_Phase3_DTM_${today()}.json`, JSON.stringify({ mode, concepts: concepts.map(c=>c.term), rows }, null, 2), 'application/json');
 

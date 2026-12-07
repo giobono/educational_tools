@@ -23,7 +23,7 @@
   let nextOverride = null; // where Next goes after a run that made a new run (a variation)
 
   // --- page 3 wording: trial brief v1.1 §3.1, placed as given ---------------
-  const OPENING = 'Your file holds two kinds of information, and corres treats them differently. Concepts are what your documents say: the codes you applied. Your frames are built from these alone. Document details are facts about each document: who wrote it, when, what kind of document it is. They are never used to build the frames. Once the frames are found, they show who voices each frame, which is often the finding you’ll discuss in your article. Keeping the two apart matters: a label for the speaker treated as a concept can become a frame of its own. If your file has no document details, you’ll still get frames, but not who voices them.';
+  const OPENING = 'Your file holds two kinds of information, and CorRes treats them differently. Concepts are what your documents say: the codes you applied. Your frames are built from these alone. Document details are facts about each document: who wrote it, when, what kind of document it is. They are never used to build the frames. Once the frames are found, they show who voices each frame, which is often the finding you’ll discuss in your article. Keeping the two apart matters: a label for the speaker treated as a concept can become a frame of its own. If your file has no document details, you’ll still get frames, but not who voices them.';
   const FQ1 = 'Do you intend to firm up these results for publication?';
   // AD plain-language review of 12 Nov (p3.fq2, a claim, placed as written).
   const FQ2 = 'Later, we can show how strongly each frame is tied to a kind of document (its author, its date, its type). Each comparison takes some time, so choose the few most likely to matter; you can add others at any point. The ones you choose now are reported as planned; any added later as exploratory. That distinction protects you from the suggestion that a comparison was chosen because of what it showed.';
@@ -43,19 +43,19 @@
   function tip(id, vars) {
     const t = tipText(id, vars); if (!t) return '';
     const h = HV[id]; const link = C.articlesBase && h.link ? ` data-link="${esc(C.articlesBase + h.link)}"` : '';
-    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(t)}"${link}>?</button>`;
+    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(t)}"${link}></button>`;
   }
   // A hover from the glossary alone, where a string's own hover needs a value
   // only each concept has (p5.frame.diffuse's {failed test}).
   function glossTip(slug) {
     const g = GL[slug]; if (!g) return '';
     const link = C.articlesBase ? ` data-link="${esc(C.articlesBase + slug)}"` : '';
-    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(g.hover)}"${link}>?</button>`;
+    return `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(g.hover)}"${link}></button>`;
   }
   // A hover whose text the engine builds: the academic form of a plain
   // sentence (AD note of 16 Nov §2.1).
   function rawTip(text, link) {
-    return text ? `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(text)}"${link ? ` data-link="${esc(link)}"` : ''}>?</button>` : '';
+    return text ? `<button type="button" class="tr-tip" aria-label="What this means" aria-expanded="false" data-tip="${esc(text)}"${link ? ` data-link="${esc(link)}"` : ''}></button>` : '';
   }
   // Trial brief v1.2 §2.2 (F1, F16): a count with its noun in the right
   // number, and a time the engine recorded in UTC shown in the researcher's own.
@@ -116,8 +116,27 @@
   // sends the person to sign in; S10–S15 by code); the page's toast otherwise.
   function fail(e) {
     if (SIGN_IN && window.ArtieMetering && window.ArtieMetering.handled(e)) return;
-    toast(e && e.message ? e.message : String(e));
+    stopLine(e && e.message ? e.message : String(e));
   }
+  // AD's brief to D2Dev of 1 Dec 2026, items 9 and 12: every stop shows its
+  // plain line, and the refusal of another person's run its own, on the page
+  // the researcher is on, until the next action. A toast went in six seconds.
+  // AD's brief to D2Dev of 2 Dec 2026, §2 row 3: a stop that points to the
+  // reviewer's report offers it, from the stop itself; the report is built
+  // for a run that stopped before its frames.
+  function stopLine(text, opts) {
+    const box = $('#tr-stop');
+    box.textContent = String(text || '').trim();
+    box.hidden = !box.textContent;
+    if (!box.hidden && opts && opts.report && run && document.createElement) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tr-btn tr-stop-report'; b.textContent = "Download the reviewer's report";
+      b.onclick = downloadReviewer;
+      box.appendChild(document.createTextNode(' ')); box.appendChild(b);
+    }
+    if (!box.hidden && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+  }
+  function clearStop() { const box = $('#tr-stop'); box.textContent = ''; box.hidden = true; }
   function toast(msg) { const t = $('#tr-toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 6000); }
   // Trial brief v1.2 §2.2 (F10): whole seconds from a minute up, so neither
   // "1 min 60 s" nor "60.0 s" can appear; hours once there are any.
@@ -149,20 +168,24 @@
   // §4.2–4.3: when a run finishes the page stays where it is and says the work
   // is ready; Next sits in the same place on every page, enabled when the next
   // page can be reached, and the app never moves on its own.
-  // AD brief of 24 Nov 2026 §1: page 6 is skipped for everyone at launch. Its
-  // run buttons are live on a stored sample, and the page's checks are set out
-  // on page 5's tiers and in page 7's reviewer report. Next on page 5 goes to
-  // page 7; the step bar leaves page 6 out; a jump to page 6 lands on page 5.
-  // Reversed by putting 'p6' back in NEXT and emptying SKIPPED.
-  const SKIPPED = new Set(['p6']);
-  const NEXT = { p1: 'p2', p2: 'p3', p3: 'p4', p4: 'p5', p5: 'p7', p6: 'p7', p7: null };
+  // AD brief of 24 Nov 2026 §1 skipped page 6 for everyone at launch, because
+  // its run buttons were live on a stored sample. Lifted by AD for testing on
+  // 27 Nov 2026 (OD's amendment 1 to the pluralitie side-step brief, §2), on
+  // terms: page 6 is read-only. A sample shows its stored checklist results,
+  // reviewed card by card as before; a researcher's own file shows the Ask
+  // for the checks offer; and no Run again, no variation and no settings
+  // control can be reached, so nothing starts a computation from page 6.
+  // AD may keep, vary or reinstate the skip after the test: to reinstate it,
+  // SKIPPED = new Set(['p6']) and NEXT.p5 = 'p7'.
+  const SKIPPED = new Set();
+  const P6_READ_ONLY = true;
+  const NEXT = { p1: 'p2', p2: 'p3', p3: 'p4', p4: 'p5', p5: 'p6', p6: 'p7', p7: null };
   // What the next page needs before Next will take you there: a checked file
   // for page 3, a confirmed run for page 4, frames for pages 5 to 7.
   // AD's note of 23 Nov 2026 §2: a researcher's own file, as against a sample
   // (a sample's run carries its test corpus).
   const isUpload = () => !!run && !run.corpus;
-  const SUPPORT_EMAIL = 'info@ebono.au';
-  function nextAllowed(id) {
+    function nextAllowed(id) {
     if (id === 'p2') return true;
     if (id === 'p3') return !!run;
     if (id === 'p4') return !!run && reached >= 4;
@@ -195,8 +218,9 @@
   function renderRights() {
     const box = $('#tr-rights'), r = run && run.rights;
     if (!r) { box.hidden = true; box.innerHTML = ''; return; }
-    box.innerHTML = `${esc(r.short)} <a href="#" id="tr-rights-more">Rights and citation.</a><div id="tr-rights-full" hidden>${rightsFull(r)}</div>`;
-    $('#tr-rights-more').onclick = (e) => { e.preventDefault(); const f = $('#tr-rights-full'); f.hidden = !f.hidden; };
+    // AD's brief to D2Dev of 1 Dec 2026, item 14: the statement and citation
+    // open in place, with no "#" address; a disclosure the browser opens itself.
+    box.innerHTML = `${esc(r.short)} <details id="tr-rights-more"><summary>Rights and citation.</summary>${rightsFull(r)}</details>`;
     box.hidden = false;
   }
 
@@ -278,7 +302,20 @@
       $('#tr-examples').textContent = 'The analysis engine isn’t answering. Try again in a few minutes.';
     }
   }
+  // OD brief to DnDev of 25 Nov 2026, §5A: from the click until the next page
+  // draws, the choice shows it is working (the controls disabled, the one
+  // progress indicator showing the sample's own title), so a second click is
+  // neither needed nor possible. Before, nothing changed until the page did.
+  let startingExample = false;
   async function startExample(id, mode) {
+    if (startingExample) return;
+    startingExample = true;
+    const controls = $$('[data-ex]');
+    controls.forEach((b) => { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
+    const btn = controls.find((b) => b.dataset.ex === id && b.tagName === 'BUTTON');
+    const title = btn ? btn.textContent : id;
+    clearStop();
+    progressStart(title, null);
     try {
       const t0 = performance.now();
       run = await call('POST', mode === 'stored' ? `/runs/example/${id}/stored` : `/runs/example/${id}`);
@@ -287,22 +324,86 @@
       // review still happens in order (§5.4), so it opens at page 3.
       if (run.stored_example) { reached = Math.max(reached, 5); await refreshFrames(); }
       afterCheck((performance.now() - t0) / 1000);
-    } catch (e) { fail(e); }
+    } catch (e) { fail(e); } finally {
+      if (busy && busy.title === title) progressEnd();
+      controls.forEach((b) => { b.disabled = false; b.removeAttribute('aria-disabled'); });
+      startingExample = false;
+    }
   }
 
   // --- page 2 ---------------------------------------------------------------------
   $('#tr-upload').onsubmit = async (ev) => {
     ev.preventDefault();
     const f = $('#tr-file').files[0]; if (!f) return;
+    clearStop();
     const fd = new FormData(); fd.append('file', f); fd.append('corpus_id', $('#tr-cid').value || 'upload');
     try { const t0 = performance.now(); run = await call('POST', '/runs/upload', fd, true); started = Date.now(); const s = (performance.now() - t0) / 1000; $('#p2-time').textContent = 'Upload and check took ' + fmtS(s); afterCheck(s); }
     catch (e) { fail(e); }
   };
 
   // --- page 3 ---------------------------------------------------------------------
+  // OD's brief of 30 Nov 2026 §2 (AD's rulings note of 30 Nov, ruling 4):
+  // sanzognie's low-confidence cells go back to the researcher, who corrects
+  // them or accepts them, before the analysis starts. The API has already
+  // taken the marks off, so a marked column stays a concept.
+  function renderMarks() {
+    // CD accepted 7 Dec: every sentence in this block is D2Dev's.
+    const lc = run.low_confidence;
+    const open = !!(lc && lc.status === 'open');
+    $('#p3-go').disabled = open;
+    if (!lc) { $('#p3-marks').innerHTML = ''; return; }
+    const cols = Object.keys(lc.columns).map((col) => `${esc(col)} (${lc.columns[col]})`).join(', ');
+    if (!open) {
+      // CD's handoff of 4 Dec, A4 (AD's draft): the marked cells as a share of all of them.
+      const share = lc.total ? ` of ${lc.total.toLocaleString('en-AU')} cells (${Math.round(lc.count / lc.total * 100)}%) were` : ' cells were';
+      $('#p3-marks').innerHTML = `<p class="tr-small">${lc.total ? lc.count : cnt(lc.count, 'cell')}${lc.total ? share : ''} marked low-confidence by sanzognie: ${lc.corrected || 0} corrected, the rest accepted as coded. This is recorded in the decision log.</p>`;
+      return;
+    }
+    $('#p3-marks').innerHTML = `<div class="tr-q"><p><strong>${lc.total ? `${lc.count} of ${lc.total.toLocaleString('en-AU')} cells (${Math.round(lc.count / lc.total * 100)}%)` : cnt(lc.count, 'cell')} in your file ${lc.count === 1 ? 'was' : 'were'} marked low-confidence by sanzognie</strong>, in ${cols}. Each column stays a concept. Check each cell against its document: change the score where it is wrong, then accept the rest as coded. What you decide is recorded in the decision log.</p>
+      <table class="tr-marks"><thead><tr><th>Document</th><th>Concept</th><th>Score</th></tr></thead><tbody>
+      ${lc.cells.map((x, i) => `<tr><td>${esc(x.document)}</td><td>${esc(x.column)}</td><td><input type="number" step="any" class="tr-mark" data-i="${i}" value="${esc(x.value)}" style="width:5rem"/></td></tr>`).join('')}
+      </tbody></table>
+      <button class="btn btn-outline" id="p3-marks-go">Accept the rest as coded</button></div>`;
+    $('#p3-marks-go').onclick = async () => {
+      const corrections = $$('.tr-mark').map((el) => ({ el, x: lc.cells[+el.dataset.i] }))
+        .filter(({ el, x }) => el.value !== '' && +el.value !== +x.value)
+        .map(({ el, x }) => ({ document: x.document, column: x.column, value: +el.value }));
+      $('#p3-marks-go').disabled = true;
+      try {
+        run = await call('POST', `/runs/${run.run_id}/low-confidence`, { corrections });
+        renderMarks();
+      } catch (e) { fail(e); $('#p3-marks-go').disabled = false; }
+    };
+  }
+
+  // AD's brief to D2Dev of 1 Dec 2026, item 8. CD accepted 7 Dec: the first sentence
+  // of each is AD's draft; what follows is D2Dev's, and says what CorRes does:
+  // below six concept columns G4 stops at its first step; below the document
+  // minimum it stops once the documents that can't say anything are set
+  // aside; either way before any view or frames are drawn. The figures are
+  // G4's own, from the run (`minimums`). The concept count follows the roles
+  // as the researcher sets them.
+  const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const word = (n) => (n >= 0 && n < NUMBER_WORDS.length ? NUMBER_WORDS[n] : String(n));
+  function belowMinimum() {
+    const min = run.minimums || { documents: 50, concepts: 6 };
+    const sel = $$('#p3-roles select');
+    const n = sel.length ? sel.filter((x) => x.value === 'concept').length : run.check.concepts.length;
+    const docs = run.check.documents;
+    const lines = [];
+    if (n < min.concepts) lines.push(`CorRes needs at least ${word(min.concepts)} concept columns to find frames; your file has ${n}. With fewer, the analysis stops at its first step, before any view or frames are drawn.`);
+    if (docs < min.documents) lines.push(`CorRes needs at least ${min.documents} documents for a full analysis; your file has ${docs}. With fewer, the analysis stops after its first checks, before any view or frames are drawn.`);
+    return lines;
+  }
+  function renderPrecheck() {
+    const lines = belowMinimum();
+    $('#p3-precheck').innerHTML = lines.length ? `<div class="tr-precheck">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '';
+    return lines.length > 0;
+  }
   function afterCheck(secs) {
     const c = run.check;
-    $('#p3-opening').innerHTML = esc(OPENING) + tip('p3.opening');
+    // The stray "?" after the opening paragraph is gone (item 8).
+    $('#p3-opening').innerHTML = esc(OPENING);
     // AD response of 12 Nov §2 (countersigned 13 Nov): the combined detail,
     // a family that fails the single-select test, and identical documents on
     // yes/no data, each in its plain form.
@@ -311,7 +412,8 @@
     const dg = (c.diagnostics || {}).identical;
     $('#p3-summary').innerHTML = (c.document_details.length
       ? `<p>${cnt(c.documents, 'document')}. ${cnt(c.concepts.length, 'concept')}. Document details: ${esc(c.document_details.join(', '))}.${tip('p3.summary')}</p>`
-      : `<p>${cnt(c.documents, 'document')} and ${cnt(c.concepts.length, 'concept')}. No document details were found, so the frames will be shown without who voices them.</p>`)
+      // Never "the frames will be shown" when they can't be (item 8).
+      : `<p>${cnt(c.documents, 'document')} and ${cnt(c.concepts.length, 'concept')}. No document details were found${belowMinimum().length ? '.' : ', so the frames will be shown without who voices them.'}</p>`)
       + ss.map((f) => `<p class="tr-small">${esc(f.name)}: treated as one detail with ${f.columns.length + 1} values (${esc(f.columns.map((col) => col.slice(f.name.length + 1)).join(', '))}, or none).</p>`).join('')
       + failedSS.map((f) => `<p class="tr-small">${esc(f.name)}: ${esc(f.reason_plain || f.reason)}.</p>`).join('')
       + (dg ? `<p class="tr-small">${cnt(dg.documents, 'document')} share their values with others (${cnt(dg.sets, 'set')}; the largest ${dg.largest_set}). On yes/no data that is expected, and nothing is changed.</p>` : '');
@@ -320,6 +422,8 @@
       : '<div class="tr-q"><p>Your file is ready. Nothing in it needs a decision before the analysis.</p></div>';
     const roles = c.roles;
     $('#p3-roles').innerHTML = `<details><summary>Every column and what we think it is (change any)</summary><div class="tr-roles">${Object.keys(roles).map((col) => `<label>${esc(col)} <select data-col="${esc(col)}">${['concept', 'covariate', 'label', 'id', 'exclude'].map((r) => `<option value="${r}" ${roles[col] === r ? 'selected' : ''}>${{ concept: 'concept', covariate: 'document detail', label: 'label (shown, not analysed)', id: 'document identifier', exclude: 'remove' }[r]}</option>`).join('')}</select></label>`).join('')}</div></details>`;
+    renderPrecheck();
+    $$('#p3-roles select').forEach((x) => { x.addEventListener('change', renderPrecheck); });
     $('#fq1').textContent = FQ1; $('#fq2').textContent = FQ2;
     // AD brief of 20 Nov §2: the box (inventory 3.13) is shown only when the
     // file has at least one category detail; when there are none, nothing
@@ -330,6 +434,7 @@
       + '<label><input type="checkbox" id="fq2-unsure"/> Not sure yet</label>';
     $('#p3-time').textContent = 'Checking the file took ' + fmtS(run.timings && run.timings.check);
     $('#p3-go').hidden = !!run.stored_example;
+    renderMarks();
     reached = Math.max(reached, 3); renderNotes(); renderStored(); renderRights(); show('p3');
   }
   $('#p3-go').onclick = async () => {
@@ -339,6 +444,7 @@
     answers.roles = {}; $$('#p3-roles select').forEach((s) => { if (s.value !== run.check.roles[s.dataset.col]) answers.roles[s.dataset.col] = s.value; });
     const framing = { publish: ($('input[name=fq1]:checked') || {}).value === 'yes', attributes: $$('.fq2:checked').map((x) => x.value), not_sure_yet: $('#fq2-unsure').checked };
     $('#p3-go').disabled = true;
+    clearStop();
     try {
       const t = await call('POST', `/runs/${run.run_id}/confirm`, { answers, framing, point_x: $('#tr-pointx').value });
       show('p4'); await runMain(t.task_id);
@@ -365,7 +471,11 @@
     }
   }
   const STEP_LINES = [['declare', 'Reading how your file is set up'], ['binarise', 'Deciding what counts as \'present\''], ['admit', 'Setting aside documents and concepts that can\'t say anything about co-occurrence'], ['first_view', 'Drawing the first view'],
-    ['associate', 'Measuring how far concepts appear together beyond what their frequencies predict'], ['stability', 'Splitting the corpus in half, many times, to find the groups that keep reappearing'], ['covariates', 'Relating each frame to the document details, to see who voices it'], ['structure', 'Reading the inside of each frame: which concepts mark it out, which sit between frames'], ['pairs', 'Recording any specific pairs you asked about']];
+    ['associate', 'Measuring how far concepts appear together beyond what their frequencies predict'], ['stability', 'Splitting the corpus in half, many times, to find the groups that keep reappearing'], ['covariates', 'Relating each frame to the document details, to see who voices it'], ['structure', 'Reading the inside of each frame: which concepts set it apart, which are drawn towards another']];
+  // AD's Addendum 2 of 3 Dec 2026, A3: no researcher can name a pair in this
+  // version (no field for one; nothing reaches step 7), so the step isn't shown,
+  // nor its running line. A1: "set it apart", "drawn towards" (CD accepted 7 Dec).
+  const HIDDEN_LINE = /^Recording any specific pairs/;
   let fvDrawnFor = null;
   // The first view and the step lines, from the run's state: drawn as a live
   // run proceeds, and again whole when a stored result is opened at page 4.
@@ -381,7 +491,7 @@
     }
     const t = run.timings || {};
     $('#p4-lines').innerHTML = STEP_LINES.filter(([k]) => t[k] != null).map(([k, l]) => `<li class="done">${esc(l)}: ${fmtS(t[k])}${tip('p4.line.' + k)}</li>`).join('')
-      + (run.running && run.running.line ? `<li>${esc(String(run.running.line).replace(/\.$/, ''))}…</li>` : '');
+      + (run.running && run.running.line && !HIDDEN_LINE.test(String(run.running.line)) ? `<li>${esc(String(run.running.line).replace(/\.$/, ''))}…</li>` : '');
     if (!busy && frames && frames.defaults) renderDefaults();
   }
   function renderDefaults() {
@@ -407,10 +517,11 @@
     // line that says the first view is still shown.
     if (done.state !== 'succeeded') {
       const er = done.error || {};
-      const plain = String(er.plain || 'The analysis stopped.').trim();
-      const lead = /first view is still shown/.test(plain) ? '' : "The run couldn't continue. ";
+      // AD's brief to D2Dev of 2 Dec 2026, §2 rows 1 and 2: the server's line
+      // names CorRes and says what follows, so the page adds no lead of its own.
+      const plain = String(er.plain || "CorRes couldn't continue.").trim();
       const details = /reviewer's report\.?$/.test(plain) ? '' : " Details are in the reviewer's report.";
-      toast(lead + plain + details); return;
+      stopLine(plain + details, { report: true }); return;
     }
     await refreshFrames();
     if (frames.defaults) renderDefaults();
@@ -427,13 +538,27 @@
     renderSteps(current()); renderNext(current());
   }
   function concepts(list, withTarget, withFailed) { return list.length ? list.map((c) => esc(c.concept) + (withTarget && c.towards ? ` <span class="tr-small">(towards ${esc(c.towards)})</span>` : '') + (withFailed && (c.failed_test_plain || c.failed_test) ? ` <span class="tr-small">(${esc(c.failed_test_plain || c.failed_test)})</span>` : '')).join(', ') : '<span class="tr-small">none</span>'; }
+  // AD's Addendum 3, C3: "best" says among what: the run's own range.
+  function triedRange(f) {
+    const ks = (f.by_k || []).filter((r) => r.evaluated !== false).map((r) => r.k);
+    return ks.length ? `${Math.min(...ks)} to ${Math.max(...ks)}` : null;
+  }
+  // CD's handoff of 7 Dec 2026, G1: the same claim in two sentences. A run with
+  // no tried range recorded keeps the line as built before.
+  function chosenLine(nf, f) {
+    const range = triedRange(f);
+    return range ? `${nf}. CorRes tried ${range} groups; ${f.k} held up best.`
+      : `${nf}, with ${cnt(f.k, 'group')} the number that held up best of those tried.`;
+  }
   function renderFrames() {
     const f = frames;
     // Trial brief v1.2 §2.1 (F5): the frames' own tiers, listed when they differ.
     const tiers = f.frames.map((fr) => fr.tier);
     $('#p5-tier').innerHTML = (!tiers.length || tiers.every((t) => t === 'descriptive'))
       ? (isUpload()
-        ? 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The checks that test them take time to run. If you\'d like them, ask, and we\'ll run them and email you the results.'
+        ? 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The checks that test them take time to run. ' + (byMail()
+          ? `If you'd like them, write to ${checksMail()}, quoting this run: ${runName()}, and we'll run them and email you the results.`
+          : 'If you\'d like them, ask, and we\'ll run them and email you the results.')
         : 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The chance check is the first item on the Firm up page.' + tip('p5.tier.descriptive'))
       : tiers.every((t) => t === tiers[0])
         ? `How firm these frames are: <b>${esc(tiers[0])}</b>.` + tip('p5.tier.other')
@@ -443,11 +568,16 @@
     if (f.b6_caution) $('#p5-tier').innerHTML += `<br><span class="tr-small">The two grouping methods agree only weakly, so where a concept sits depends partly on how the grouping is done.</span>${tip('p6.review.grouping.ari')}`;
     // A run started by a change after the first stop (AD note of 16 Nov §1.2).
     if (f.variation) $('#p5-tier').innerHTML += `<br><span class="tr-small">This run is a variation of run ${esc(f.variation.of)}: ${esc(f.variation.label.toLowerCase())}. Chosen after the first stop, so its results are exploratory.</span>`;
+    // AD's Addendum 2 of 3 Dec 2026, A2: each card is headed "Frame A (F1)", as
+    // in pluralitie and the reviewer's report; the name the researcher gives
+    // it follows, in its own box.
+    const letterOf = Object.fromEntries(f.frames.map((fr) => fr.id).sort().map((id, i) => [id, `Frame ${'ABCDEFGHIJKLMNOP'[i]}`]));
     $('#p5-table').innerHTML = f.frames.map((fr) => `<div class="tr-frame">
-      <input class="tr-name" data-frame="${esc(fr.id)}" value="${esc(fr.name)}" aria-label="Frame name"/> <span class="tr-small">${esc(fr.tier_statement || fr.tier)}</span>${tip('p5.frame.tier')}
+      <h3 class="tr-frame-head">${esc(letterOf[fr.id])} (${esc(fr.id)})</h3>
+      <input class="tr-name" data-frame="${esc(fr.id)}" value="${esc(fr.name)}" aria-label="Your name for ${esc(letterOf[fr.id])}"/> <span class="tr-small">${esc(fr.tier_statement || fr.tier)}</span>${tip('p5.frame.tier')}
       ${fr.relabelled ? `<div class="tr-small">This isn't a frame within any one kind of document: it appears only when the kinds are pooled (${esc(fr.relabelled)}). It marks a difference between them.${tip('p5.frame.relabelled')}</div>` : ''}
-      <div class="k">Marks this frame out${tip('p5.frame.distinguishing')}</div><div>${fr.distinguishing_note ? `<span class="tr-small">${esc(fr.distinguishing_note)}</span>` : concepts(fr.distinguishing)}</div>
-      <div class="k">Shared with another frame${tip('p5.frame.bridging')}</div><div>${concepts(fr.bridging_candidates, true)}</div>
+      <div class="k">Sets this frame apart${tip('p5.frame.distinguishing')}</div><div>${fr.distinguishing_note ? `<span class="tr-small">${esc(fr.distinguishing_note)}</span>` : concepts(fr.distinguishing)}</div>
+      <div class="k">Drawn towards another frame${tip('p5.frame.bridging')}</div><div>${concepts(fr.bridging_candidates, true)}</div>
       <div class="k">Weakly placed${glossTip('distinguishing-bridging-diffuse')}</div><div>${concepts(fr.diffuse, false, true)}</div>
       ${fr.method_contingent.length ? `<div class="k">Depends on the grouping method${tip('p5.frame.contingent')}</div><div>${concepts(fr.method_contingent)}</div>` : ''}
       ${fr.outside_support.length ? `<div class="k">Too rare or too common to say anything${tip('p5.frame.outside')}</div><div>${concepts(fr.outside_support)}</div>` : ''}
@@ -457,16 +587,19 @@
     $$('input.tr-name').forEach((inp) => { inp.onchange = async () => { await call('POST', `/runs/${run.run_id}/frames/${inp.dataset.frame}/name`, { name: inp.value }); refreshFrames(); }; });
     if (f.consensus) heat($('#sd-canvas'), f.consensus.concepts, f.consensus.values, false);
     const nf = `${cnt(f.number_of_frames, 'frame')} among ${cnt(+f.number_of_groups, 'group')}`;
-    $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${nf}, with ${cnt(f.k, 'group')} being the number that held up best.${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
+    $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${chosenLine(nf, f)}${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
       <table class="tr-k"><tr><th>Number of groups</th>${f.by_k.map((r) => `<td>${r.k}</td>`).join('')}</tr><tr><th>How well it held up${tip('p5.chosen.table')}</th>${f.by_k.map((r) => `<td>${r.evaluated ? r.reproducibility.toFixed(3) : 'not tried'}</td>`).join('')}</tr></table>
       ${f.compositional ? `<p class="tr-small">Your values are shares of a whole, so some of the 'together' and 'apart' between concepts is forced by the arithmetic. Read the frames with that in mind. Who voices each frame is not affected.${tip('p5.compositional')}</p>` : ''}
-      <p class="tr-small"><a href="#" id="values-used">Settings used in this run (all provisional)</a></p>`;
+      <details class="tr-settings tr-small" id="values-used"><summary>Settings used in this run (all provisional)</summary><p id="values-used-text"></p></details>`;
     // Trial brief v1.2 §2.2 (F16): the counts come from the parameter record,
     // which the frames view carries as `settings`, not from this file.
     const pv = f.settings;
-    $('#values-used').onclick = (e) => { e.preventDefault(); toast(pv
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 5: the settings opened in a
+    // pop-up cut off at the window's edge, and went after six seconds. They
+    // now open in place, in the page's own width, at phone width too.
+    $('#values-used-text').textContent = (pv
       ? `${pv.permutations} shuffles for the chance line; ${pv.splits} splits; ${pv.kmeans_starts} starts per grouping; ${pv.signal_shuffles} shuffles per concept for the pattern test; concepts count when in ${pv.support_min_documents} or more documents and fewer than ${Math.round(pv.support_max_share * 100)}%; at least ${pv.minimum_documents} documents and ${pv.minimum_concepts} concepts; class cut-offs ${pv.cutoff_own}, ${pv.cutoff_pull} and ${pv.cutoff_concentration}. All provisional.`
-      : 'Every setting is in the settings record, in the download for your reviewer.'); };
+      : 'Every setting is in the settings record, in the download for your reviewer.');
     const w = f.where_you_stand;
     $('#p5-where').innerHTML = `<h3>Where you stand</h3>
       ${w.meets_reporting_minimum ? '' : `<p class="tr-small">Taken before the chance check: not yet enough to report from.${tip('p5.where.before')}</p>`}
@@ -474,18 +607,35 @@
       <p class="draft">Sentences you can use (draft wording):</p><ul>${w.sentences_you_can_use.map((s) => `<li>${esc(s.sentence)}</li>`).join('')}</ul>
       <p>${isUpload() ? 'Still to do: ☐ The checks against chance (on request)' : w.checklist_unticked.length ? 'Still to do: ' + w.checklist_unticked.map((m) => `☐ ${esc(m.item)}`).join(' · ') : 'Every checklist item has been run.'}</p>`;
     renderAskP5();
+    sideStep();
     const t = run.timings || {};
     $('#p5-time').textContent = 'The main run took ' + fmtS(['associate', 'stability', 'covariates', 'structure', 'pairs'].reduce((a, k) => a + (+t[k] || 0), 0));
   }
 
   // --- page 5: Ask for the checks (AD brief of 24 Nov 2026 §2) -------------------
-  // For a researcher's own file only. The request is recorded against the run
-  // as a note under its own page key, so the fleet lists requests from the
-  // runs' records; no engine change. Nothing is emailed at the click, so the
-  // page says the request is recorded, never sent. A second click on the same
-  // run records nothing new.
-  const ASK_KEY = 'checks_request';
-  const asked = () => ((run && run.notes) || []).some((n) => n.page === ASK_KEY);
+  // For a researcher's own file only. AD's brief to D2Dev of 2 Dec 2026, §2
+  // row 4 and §3.4: the request is sent to info@ebono.au by the server, with
+  // the run's name, the account's email and the date, and recorded in the
+  // run. The page confirms only a request the server says it sent; if it
+  // couldn't be sent, the page says so. Until 2 Dec page 6 opened a mailto:
+  // link (a blank page without a mail program) and page 5 only noted it.
+  const asked = () => ((run && run.check_requests) || []).some((r) => r.sent);
+  async function sendCheckRequest() {
+    const out = await call('POST', `/runs/${run.run_id}/checks/request`);
+    run = await call('GET', `/runs/${run.run_id}`);
+    return out;
+  }
+  function askButton(box, id) {
+    box.insertAdjacentHTML('beforeend', `<button class="tr-btn tr-primary" id="${id}">Ask for the checks</button>`);
+    const btn = $('#' + id);
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const out = await sendCheckRequest();
+        askedSentence(box, out.email || await signedInEmail());
+      } catch (e) { btn.disabled = false; fail(e); }
+    };
+  }
   // The sign-in email, from the platform's account route; null if the page
   // cannot read it, and the sentence then names no address.
   async function signedInEmail() {
@@ -498,35 +648,55 @@
       return (j && j.person && j.person.email) || null;
     } catch (e) { return null; }
   }
+  // §4's draft, CD accepted 7 Dec.
   function askedSentence(box, email) {
-    box.innerHTML = `<p class="tr-asked">Your request is recorded. We'll run the checks for this file and email the results to ${email ? esc(email) : 'the email you signed in with'}.</p>`;
+    box.innerHTML = `<p class="tr-asked">Your request has been sent. We'll email the results to ${email ? esc(email) : 'the email you signed in with'}, with the records your reviewer will want.</p>`;
+  }
+  // CD's handoff of 4 Dec, A9 and A10: until this server can send a request
+  // (mail set up), the offer names info@ebono.au and no request button shows.
+  function byMail() { return !(run && run.checks_by_request); }
+  // AD's Addendum 5 of 4 Dec 2026, §1: the offer by mail names the run, the
+  // address opens an email already headed with it, and the name is plain text
+  // a researcher can select and copy whole (CD's A9, with the name inserted).
+  function runName() { return `<b class="tr-runname">${esc(run.run_id)}</b>`; }
+  function checksMail() {
+    return `<a href="mailto:info@ebono.au?subject=${encodeURIComponent('CorRes checks: ' + run.run_id)}">info@ebono.au</a>`;
   }
   async function renderAskP5() {
     const box = $('#p5-ask'); if (!box) return;
-    if (!isUpload()) { box.hidden = true; box.innerHTML = ''; return; }
+    if (!isUpload() || (byMail() && !asked())) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     if (asked()) { askedSentence(box, await signedInEmail()); return; }
-    box.innerHTML = '<button class="tr-btn tr-primary" id="p5-ask-btn">Ask for the checks</button>';
-    const btn = $('#p5-ask-btn');
-    btn.onclick = async () => {
-      btn.disabled = true;
-      try {
-        const email = await signedInEmail();
-        run = await call('GET', `/runs/${run.run_id}`);
-        if (!asked()) {
-          await call('POST', `/runs/${run.run_id}/notes`, { page: ASK_KEY,
-            text: `Checks requested for run ${run.run_id} (${run.corpus_id || 'uploaded file'}) by ${email || 'the signed-in person; the page could not read the email'}.` });
-          run = await call('GET', `/runs/${run.run_id}`);
-        }
-        askedSentence(box, email);
-      } catch (e) { btn.disabled = false; fail(e); }
-    };
+    box.innerHTML = '';
+    askButton(box, 'p5-ask-btn');
+  }
+
+  // The side step to pluralitie, from pages 5 and 6 (AD's brief to D2Dev of
+  // 3 Dec 2026 v1.1, §2 row 5): this analysis, by its reference, only where
+  // pluralitie is switched on for this host (apps-enabled.php). Where it is
+  // off (Record 007 promotes with pluralitie off at edu), neither page shows
+  // a link to it, and no CorRes text promises it: CorRes speaks only for
+  // itself (AD's brief of 1 Dec §2.1). A missing flag counts as off.
+  function sideStep() {
+    const on = !!(window.APPS_ENABLED && window.APPS_ENABLED.pluralitie) && !!(run && run.run_id);
+    for (const p of ['p5', 'p6']) {
+      const next = $(`#${p}-next`), link = $(`#${p}-pluralitie`);
+      if (!next || !link) continue;
+      if (on) link.href = `/apps/pluralitie/?run=${encodeURIComponent(run.run_id)}`;
+      else link.removeAttribute('href');
+      next.hidden = !on;
+    }
   }
 
   // --- page 6 ---------------------------------------------------------------------
   let liveItem = false;
+  // AD's brief to D2Dev of 1 Dec 2026, item 15 (Annexe v2.2 §4.6): a finished
+  // check shows only its "done in" time and an unfinished one no estimate. The
+  // estimates were false: standard reruns "about 17 min 12 s" against 7 h 30 min
+  // taken, the chance check "about 5 min" against 8 min 49 s.
   function renderChecklist() {
     const f = frames; if (!f) return;
+    sideStep();
     if (isUpload()) { renderAskForChecks(); return; }
     $('#p6-ask').hidden = true; $('#p6-items').hidden = false;
     const review = f.checklist.find((i) => i.state === 'done' && !i.acknowledged);
@@ -540,8 +710,8 @@
     $('#p6-items').innerHTML = f.checklist.filter((i) => i.shown).map((i) => {
       const can = i.available && !liveItem && !review && i.state !== 'running';
       return `<li class="tr-item"><div class="lab">${esc(i.label)}${tip('p6.item.label.' + i.label)}${i.state === 'done' ? ' · done in ' + fmtS(i.seconds) : ''}</div>
-        <b>${esc(i.title)}</b>${tip('p6.item.' + i.key + '.title')}: ${esc(i.question)}<br><span class="tr-small">About ${fmtS(i.estimate_seconds)}${i.available ? '' : ' · available after the chance check'}${i.key === 'compare_types' ? ' · offered because ' + i.tracked.map((t) => `${esc(t.frame)} is strongly tied to ${esc(t.detail)}`).join('; ') : ''}</span><br>
-        ${i.key === 'bridging_readings' ? '<button class="tr-btn" data-bridge>Read the shared concepts</button>' : `<button class="tr-btn ${can ? 'tr-primary' : ''}" data-item="${i.key}" ${can ? '' : 'disabled'}>${i.state === 'done' ? 'Run again' : 'Run'}</button>`}
+        <b>${esc(i.title)}</b>${tip('p6.item.' + i.key + '.title')}: ${esc(i.question)}<br><span class="tr-small">${[i.available ? '' : 'available after the chance check', i.key === 'compare_types' ? 'offered because ' + i.tracked.map((t) => `${esc(t.frame)} is strongly tied to ${esc(t.detail)}`).join('; ') : ''].filter(Boolean).join(' · ')}</span><br>
+        ${i.key === 'bridging_readings' ? '<button class="tr-btn" data-bridge>Read the shared concepts</button>' : (P6_READ_ONLY ? '' : `<button class="tr-btn ${can ? 'tr-primary' : ''}" data-item="${i.key}" ${can ? '' : 'disabled'}>${i.state === 'done' ? 'Run again' : 'Run'}</button>`)}
         ${i.state === 'failed' ? `<div class="tr-small">This item couldn't finish: ${esc(i.plain_error || 'it stopped')}</div>` : ''}</li>`;
     }).join('');
     $$('[data-item]').forEach((b) => { b.onclick = () => runItem(b.dataset.item); });
@@ -555,16 +725,23 @@
   function renderAskForChecks() {
     $('#p6-review').hidden = true; $('#p6-items').hidden = true; $('#p6-items').innerHTML = '';
     $('#p6-variations').innerHTML = ''; $('#p6-bridging').innerHTML = '';
-    const subject = encodeURIComponent(`CorRes checks for run ${run.run_id}`);
+    // §2 row 6: no duration (Annexe v2.2 §4.6); §3.4: the offer, with no time promise.
     const box = $('#p6-ask');
-    box.innerHTML = `<p>The checks that test your frames, against chance, under other settings and with a second grouping method, can take from an hour to a day to run on a corpus this size. Ask, and we'll run them for you and email you the results, with the records your reviewer will want.</p>
-      <a class="tr-btn tr-primary" href="mailto:${SUPPORT_EMAIL}?subject=${subject}">Ask for the checks</a>`;
     box.hidden = false;
+    if (asked()) { signedInEmail().then((em) => askedSentence(box, em)); }
+    else {
+      box.innerHTML = byMail()
+        ? `<p>The checks test your frames against chance, under other settings and with a second grouping method. Write to ${checksMail()}, quoting this run: ${runName()}, and we'll run them for you and email you the results, with the records your reviewer will want.</p>`
+        : "<p>The checks test your frames against chance, under other settings and with a second grouping method. Ask, and we'll run them for you and email you the results, with the records your reviewer will want.</p>";
+      if (!byMail()) askButton(box, 'p6-ask-btn');
+    }
     $('#p6-notin').innerHTML = frames.not_in_trial.map((x) => `<li>${esc(x)}: not in this version</li>`).join('');
   }
   // Page 6: settings the researcher can change after the first stop (AD note of 16 Nov §1.2).
   function renderVariations() {
     const f = frames, box = $('#p6-variations'); if (!box) return;
+    // Read-only (amendment 1 §2): no setting can be changed from here.
+    if (P6_READ_ONLY) { box.innerHTML = ''; return; }
     const list = f.variations || [];
     box.innerHTML = (list.length || f.variation) ? '<h3>Settings you can change</h3>'
       + list.map((v) => `<div class="tr-card"><b>${esc(v.label)}</b><br><span class="tr-small">This starts a new run, with its own chance check. Chosen now, after the first stop, its results are exploratory.</span><br>
@@ -575,6 +752,7 @@
     $$('[data-open-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); run = await call('GET', `/runs/${a.dataset.openRun}`); await refreshFrames(); show('p5'); }; });
   }
   async function runVariation(key) {
+    if (P6_READ_ONLY) return;
     liveItem = true; renderChecklist();
     try {
       const out = await call('POST', `/runs/${run.run_id}/variations`, { change: key });
@@ -596,9 +774,10 @@
     return { ref: f(res.strength.reference), s: f(res.spread) };
   }
   async function runItem(key) {
+    if (P6_READ_ONLY) return;
     liveItem = true; renderChecklist();
     const item = frames.checklist.find((i) => i.key === key) || { title: key }; const t0 = Date.now();
-    progressStart(item.title, item.estimate_seconds, 'Nothing else starts while this runs. You can rename frames, browse the table and read the shared concepts.');
+    progressStart(item.title, null, 'Nothing else starts while this runs. You can rename frames, browse the table and read the shared concepts.');
     try {
       const t = await call('POST', `/runs/${run.run_id}/checklist`, { item: key });
       await waitTask(t.task_id, async () => {
@@ -624,6 +803,14 @@
   // page does, and hand the browser the response. A plain link or a new window
   // carries no token, so the engine answered `unauthenticated` to a signed-in
   // researcher at step 7 (AD handoff to OD of 20 Nov §3; OD brief of 21 Nov §1).
+  async function downloadReviewer() {
+    try {
+      const r = await fetchExport(`/runs/${run.run_id}/export/reviewer`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}.zip`); a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { fail(err); }
+  }
   async function fetchExport(path) {
     const headers = { 'X-Request-Id': crypto.randomUUID() };
     if (SIGN_IN && typeof window.getToken === 'function') {
@@ -654,19 +841,27 @@
         if (w) w.location = url; else window.location = url;
       } catch (err) { if (w) w.close(); fail(err); }
     };
-    reviewer.onclick = async (e) => {
-      e.preventDefault();
-      try {
-        const r = await fetchExport(`/runs/${run.run_id}/export/reviewer`);
-        const url = URL.createObjectURL(await r.blob());
-        const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}.zip`); a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } catch (err) { fail(err); }
-    };
+    reviewer.onclick = (e) => { e.preventDefault(); downloadReviewer(); };
     $('#p7-limit').innerHTML = frames && !frames.where_you_stand.meets_reporting_minimum
       ? `<p class="tr-tier">A report taken now is marked interim, because the chance check hasn't run.${tip('p7.limit')}</p>` : '';
   }
 
   // --- boot -------------------------------------------------------------------------
   fillTips(document); renderSteps('p1'); renderNotes(); loadExamples(); show('p1');
+  // The route back from pluralitie (AD's dispatch of 27 Nov 2026 §1 item 1.2):
+  // an address naming a run opens that run at the page asked for. It asks for
+  // page 6, the reviewer's checklist, open again since 27 Nov 2026 (above).
+  // The page is named `step` in the address, never `page`: `page` is the app
+  // gate's own parameter, and an address carrying it answers 404 (28 Nov 2026).
+  (async () => {
+    const q = new URLSearchParams(window.location.search), id = q.get('run'), page = q.get('step');
+    if (!id) return;
+    try {
+      run = await call('GET', `/runs/${encodeURIComponent(id)}`);
+      await refreshFrames();
+      if (!frames) return;               // a run with no frames yet has no page to return to
+      reached = PAGES.length;
+      show(PAGES.includes(page) ? page : 'p5');
+    } catch (e) { fail(e); }
+  })();
 })();

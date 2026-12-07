@@ -694,3 +694,12 @@
     header { padding: 1.25rem 1.5rem; }
   }
 
+
+
+/* Documents gioianie could not process, with their reasons, and the
+   researcher's choice (AD's brief to D2Dev of 1 Dec 2026, item 7, §2.3).
+   A decision, not an error. */
+.gi-decision { margin: 1rem 0 1.5rem; padding: 0.9rem 1.1rem; border: 1px solid var(--warning, #b7791f); border-radius: 4px; }
+.gi-decision ul { margin: 0.5rem 0 0.8rem 1.1rem; padding: 0; }
+.gi-decision li { margin: 0.2rem 0; }
+.gi-decision .export-btn { margin-right: 0.5rem; }

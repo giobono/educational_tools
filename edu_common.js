@@ -63,15 +63,40 @@
 // generic parse failure, or worse, silently produce an incomplete-but-
 // valid-looking result. Now raised loudly with its own code; this is the
 // researcher-facing translation of it.
+// AD's Addendum 3, §3.1: the line for a failure that has no plain line of its
+// own. CD's handoff of 7 Dec 2026, G5: it names the app where the app is known
+// (the task poller); where it can't be known, this line stays.
+const CR_TASK_FAILED = "This couldn't finish. Please try again; if it happens again, write to info@ebono.au.";
+const CR_APP_NAMES = { corres: 'CorRes', gioianie: 'gioianie', sanzognie: 'sanzognie', pluralitie: 'pluralitie' };
+function _crTaskFailed(app) {
+  return app ? `${app} couldn't finish this task. Please try again; if it happens again, write to info@ebono.au.`
+    : CR_TASK_FAILED;
+}
+function _crRateLimited(app) {
+  return `${app || 'This app'} couldn't carry on: you've reached the most requests one person can make in a short time. `
+    + 'Wait a few minutes and try again. Nothing extra was charged.';
+}
+// The app a request was for, from its address (/v1/<app>/…), or null.
+function _crAppOf(url) {
+  const m = /\/v1\/([a-z_]+)\//.exec(url || '');
+  return m ? CR_APP_NAMES[m[1]] || m[1] : null;
+}
+// CD's handoff of 7 Dec 2026, G6: the truncation line names the app, where known.
+function _crTruncated(app) {
+  return `${app} couldn't finish: the answer ran too long. You weren't charged. Try again.`;
+}
 const CR_FRIENDLY_ERROR_MESSAGES = {
   service_at_capacity: 'The service is temporarily at capacity. Please try again in a few minutes.',
-  rate_limit_exceeded: 'Too many requests right now — please wait a moment and try again.',
-  response_truncated: 'The response was too large to complete in one step. This usually means the corpus or document set is too large for the current limits — try a smaller batch, or flag this to the project team.',
+  // §3.1: an answer that ran too long isn't charged (rule 10 of 3 Dec). Where
+  // the app is known, G6's line (_crTruncated) takes its place.
+  response_truncated: "The answer ran too long to finish. You weren't charged. Try again.",
 };
 
 // CD's text takes over where it exists (apps/common/metering_strings.js, S9
 // for capacity): the sentence here stays for pages that do not load it.
-function _crFriendly(code) {
+function _crFriendly(code, app) {
+  // CD's Part F of 4 Dec, F5.2: the rate limit's line names its app (D5).
+  if (code === 'rate_limit_exceeded') return _crRateLimited(app);
   const s = window.ARTIE_STRINGS;
   if (s && code === 'service_at_capacity' && s.S9 && s.S9.body) return s.S9.body;
   return CR_FRIENDLY_ERROR_MESSAGES[code];
@@ -92,8 +117,13 @@ async function _crParseApiError(res) {
     detail = body?.detail?.message || body?.error?.message || detail;
   } catch (_) { /* keep statusText */ }
 
-  const friendly = _crFriendly(code);
-  const error = new Error(friendly || `API error ${res.status}: ${detail}`);
+  // AD's Addendum 3 of 4 Dec 2026, §3.1: no provider or exception text, and no
+  // "API error 500", reaches the page. The server's own plain sentence (its
+  // `message`, below 500) is shown; anything else goes to the console.
+  const friendly = _crFriendly(code, _crAppOf(res.url));
+  const ours = res.status < 500 && typeof detail === 'string' && detail !== res.statusText ? detail : null;
+  if (!friendly && !ours) console.error('request failed', res.status, code, detail);
+  const error = new Error(friendly || ours || CR_TASK_FAILED);
   error.code = code;
   error.status = res.status;
   error.scope = body?.detail?.scope;
@@ -217,6 +247,22 @@ window.callAppAPI = callAppAPI;
 // @returns {Promise<any>} the task's result on success
 // @throws {Error} with .code set, via friendlyTaskError() for the message,
 //         on failure or cancellation
+function _crWaitingLine(text) {
+  let el = document.getElementById('artie-waiting');
+  if (!text) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'artie-waiting';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:min(92vw,40rem);'
+      + 'padding:.7rem 1rem;border-radius:6px;background:#fff8e1;border:1px solid #c9a227;color:#3a3a3a;'
+      + 'font-size:.9rem;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:1000;';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+}
+window._crWaitingLine = _crWaitingLine;
+
 window.pollTask = async function pollTask(appId, taskId, opts = {}) {
   const cfg = window.CORRES_CONFIG;
   if (!cfg || !cfg.apiBase) {
@@ -233,6 +279,11 @@ window.pollTask = async function pollTask(appId, taskId, opts = {}) {
     const task = await res.json();
 
     if (opts.onProgress) opts.onProgress(task.progress);
+    // AD's brief to D2Dev of 3 Dec 2026 v1.1, §3 row 13 (OD's D3, with AD's
+    // condition): a task held by the rate limit waits rather than fails, and
+    // says so in plain words naming its app. The line is the server's.
+    _crWaitingLine(task.state === 'queued' || task.state === 'running'
+      ? (task.progress && task.progress.waiting) : null);
 
     if (task.state === 'succeeded') {
       if (window.ArtieMetering) window.ArtieMetering.refresh().catch(() => {});
@@ -240,8 +291,9 @@ window.pollTask = async function pollTask(appId, taskId, opts = {}) {
     }
 
     if (task.state === 'failed') {
-      const error = new Error(window.friendlyTaskError(task.error));
+      const error = new Error(window.friendlyTaskError(task.error, appId));
       error.code = task.error && task.error.code;
+      error.named = true; // the line names its app (G5, G6), or is the server's own
       error.task = task;
       throw error;
     }
@@ -276,9 +328,26 @@ window.pollTask = async function pollTask(appId, taskId, opts = {}) {
 // (below) calls this directly when translating a failed task into the
 // Error it throws, so every caller gets the same graceful text
 // regardless of which path (direct endpoint vs task polling) produced it.
-window.friendlyTaskError = function friendlyTaskError(taskError) {
-  if (!taskError) return 'An unknown error occurred.';
-  return _crFriendly(taskError.code) || taskError.detail || taskError.message || 'An unknown error occurred.';
+// AD's Addendum 3 of 4 Dec 2026, §3.1: a failed task shows a plain line chosen
+// by its code, or the server's line marked `plain`, never the provider's or an
+// exception's text (`detail`), which goes to the console. It was the cause of
+// "Response truncated at 12288 output tokens …" on the walk of 4 Dec.
+// AD's Addendum 3, §3.1: what a stop line may say about an error. A server
+// error (one with a code) is already plain; anything else (an exception in the
+// page's own code) is said as the generic line, its text to the console.
+window.plainError = function plainError(err) {
+  if (err && err.code && err.message) return err.message;
+  console.error(err);
+  return CR_TASK_FAILED;
+};
+
+window.friendlyTaskError = function friendlyTaskError(taskError, appId) {
+  const app = appId ? CR_APP_NAMES[appId] || appId : null;
+  if (!taskError) return _crTaskFailed(app);
+  if (app && taskError.code === 'response_truncated') return _crTruncated(app);
+  const line = _crFriendly(taskError.code, app) || taskError.plain;
+  if (!line) console.error('task failed', taskError.code, taskError.detail || taskError.message);
+  return line || _crTaskFailed(app);
 };
 
 

@@ -13,19 +13,19 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
-<script src="/edu_common.js?v=202611190100"></script>
+<script src="/edu_common.js?v=202612070940"></script>
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202611190100"></script>
-  <script src="/apps/common/signin.js?v=202611212015"></script>
-  <script src="/apps/common/metering.js?v=202611190100"></script>
+  <script src="/apps/common/metering_strings.js?v=202612070940"></script>
+  <script src="/apps/common/signin.js?v=202611251530"></script>
+  <script src="/apps/common/metering.js?v=202612070900"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
-  <link href="/apps/common/metering.css?v=202611190100" rel="stylesheet"/>
+  <link href="/apps/common/metering.css?v=202611261900" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
 <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
 <link href="/edu_common.css?v=202608231842" rel="stylesheet"/>
-<link href="gioianie_iterate.css?v=202608231842" rel="stylesheet"/></head>
+<link href="gioianie_iterate.css?v=202612011035" rel="stylesheet"/></head>
 <body>
 <div id="edu-header" class="cr-nav"></div>
 <div class="workspace">
@@ -68,6 +68,7 @@
 <span class="run-note" id="run-note">Load typology and at least one document to begin</span>
 </div>
 <div id="error-display"></div>
+<div id="gi-sat-leftout"></div>
 <!-- ── Pipeline ── -->
 <div class="pipeline" id="pipeline">
 <div class="pipeline-label">Processing pipeline</div>
@@ -116,6 +117,7 @@ async function loadTypologyFile(file) {
     typology = parseTypologyCSV(text);
     if (typology.length === 0) throw new Error('No concepts found in CSV');
     showTypologyPreview();
+    showUnmerged(text, typology.length);
     typologyZone.classList.add('loaded');
     typologyZone.querySelector('.upload-icon').textContent = '✓';
     typologyZone.querySelector('.upload-text').textContent = `${file.name}`;
@@ -140,8 +142,26 @@ async function loadTypologyFile(file) {
     }
     checkReady();
   } catch (err) {
-    showError('Could not load typology: ' + err.message);
+    /* AD's Addendum 3 of 4 Dec 2026, §3.1: no exception text on the page; CD's G7 keeps the line. */ console.error(err); showError("gioianie couldn't read that typology file. Check it's the list gioianie gave you, then try again.");
   }
+}
+
+// AD's brief to D2Dev of 2 Dec 2026, §3.3 and §4 (CD accepted 7 Dec): a typology
+// that is still gioianie's candidate list, taken forward without the merge
+// step, is said to be unmerged, with its concept count. The list's own header
+// says so (Phase 1 writes it); a list re-saved from a spreadsheet loses its
+// comment lines, and then nothing can tell.
+function isUnmerged(text) {
+  return /^# (Unmerged: gioianie's candidate list|CORRELATING RESONANCE — PHASE 1 CANDIDATE TERM LIST)/m.test(text);
+}
+function showUnmerged(text, n) {
+  let box = document.getElementById('gi-unmerged');
+  if (!box) {
+    box = document.createElement('p'); box.id = 'gi-unmerged'; box.className = 'gi-unmerged';
+    typologyZone.insertAdjacentElement('afterend', box);
+  }
+  box.textContent = isUnmerged(text) ? `You've skipped consolidation, so this typology goes forward unmerged, with ${n} concepts.` : '';
+  box.style.display = box.textContent ? '' : 'none';
 }
 
 function parseTypologyCSV(text) {
@@ -275,7 +295,7 @@ async function handleDocFile(idx, file) {
     else if (ext === 'pdf') text = await extractPdfText(file);
     else { showError('Please upload .txt or .pdf files.'); return; }
   } catch (err) {
-    showError(`Could not read ${file.name}: ${err.message}`);
+    /* AD's Addendum 3 of 4 Dec 2026, §3.1: no exception text on the page; CD's G7 keeps the line. */ console.error(err); showError(`gioianie couldn't read ${file.name}. Check it opens, then try again.`);
     return;
   }
 
@@ -369,13 +389,37 @@ function setPipeState(i, state) {
 // ── Main run ──────────────────────────────────────────────────────────
 document.getElementById('run-btn').addEventListener('click', runPhase2);
 
-async function runPhase2() {
+// ── Documents the saturation check could not process (AD's brief to D2Dev of
+// 1 Dec 2026, item 7, §2.3). CD accepted 7 Dec: every sentence here is D2Dev's.
+// In the walk 7 of 11 were dropped with no reasons: six answers cut off at
+// their cap, one unreadable. Each now names its file and reason, and one
+// "Try again" checks only those, at the larger cap, keeping the results in hand.
+const SAT_LINES = {
+  saturation_too_long:       "gioianie couldn't check {file}: the answer was too long to finish. You weren't charged for it. Try it again.",
+  saturation_parse_failed:   "gioianie couldn't check {file}: its answer couldn't be read. Try it again.",
+  saturation_upstream_error: "gioianie couldn't check {file}: the service didn't answer. Try it again.",
+};
+function satLine(x) { return (SAT_LINES[x.code] || SAT_LINES.saturation_upstream_error).replace('{file}', x.title || x.doc_id); }
+function showSatLeftOut(leftOut) {
+  const box = document.getElementById('gi-sat-leftout');
+  if (!leftOut || !leftOut.length) { box.innerHTML = ''; return; }
+  const n = leftOut.length, them = n === 1 ? 'it' : 'them';
+  box.innerHTML = `<div class="gi-decision"><p><strong>gioianie couldn't process ${n} of your documents</strong></p><p>Nothing is wrong with the rest of your work. Choose below what to do with these. The results above are from the rest.</p>
+    <ul>${leftOut.map(x => `<li>${escHtml(satLine(x))}</li>`).join('')}</ul>
+    <button class="export-btn" id="gi-sat-retry">Try ${them} again</button></div>`;
+  document.getElementById('gi-sat-retry').onclick = () => runPhase2({ only: leftOut.map(x => x.title), longer: true });
+}
+
+async function runPhase2(opts = {}) {
   clearError();
+  document.getElementById('gi-sat-leftout').innerHTML = '';
+  // A retry keeps the results already in hand for the documents not retried.
+  const keptResults = opts.only ? allResults.filter(r => !opts.only.includes(r.docName)) : [];
   allResults = [];
   document.getElementById('results-area').classList.remove('active');
   document.getElementById('run-btn').disabled = true;
 
-  const activeDocs = docSlots.filter(Boolean);
+  const activeDocs = docSlots.filter(Boolean).filter(d => !opts.only || opts.only.includes(d.name));
   buildPipeline(activeDocs);
   activeDocs.forEach((_, i) => setPipeState(i, 'active'));
 
@@ -402,6 +446,7 @@ async function runPhase2() {
         definition: c.definition || '',
       })),
     },
+    longer: !!opts.longer,
   };
 
   try {
@@ -410,11 +455,11 @@ async function runPhase2() {
       onProgress: (progress) => updateSaturationProgressFromTask(progress, activeDocs),
     });
 
-    allResults = artefact.results.map(r => ({
+    allResults = keptResults.concat(artefact.results.map(r => ({
       docName: docIdToName[r.doc_id] || r.doc_id,
       matchedConcepts: (r.matched_concepts || []).map(c => ({ concept: c.concept, score: c.score, label: c.label })),
       newConcepts: (r.new_concepts || []).map(c => ({ term: c.term, definition: c.definition, rationale: c.rationale })),
-    }));
+    })));
 
     // Per-document failures don't fail the whole task (§5.4 isolation,
     // apps/gioianie/workflows/saturation.py) — reflect that in the
@@ -432,10 +477,13 @@ async function runPhase2() {
     });
 
     document.getElementById('run-btn').disabled = false;
-    const excludedNames = [...excludedIds].map(id => docIdToName[id] || id);
-    showResults(excludedNames);
+    const leftOut = (artefact.provenance && artefact.provenance.left_out) || [];
+    // With reasons (§2.3.1) where the API gives them; the old note otherwise.
+    showResults(leftOut.length ? [] : [...excludedIds].map(id => docIdToName[id] || id));
+    showSatLeftOut(leftOut);
   } catch (err) {
-    if (!window.ArtieMetering.handled(err)) showError(`Error during saturation check: ${err.message}`);
+    // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
+    if (!window.ArtieMetering.handled(err)) showError(err && err.named && /^gioianie /.test(err.message || '') ? err.message : `gioianie stopped during the saturation check: ${window.plainError(err)}`);
     document.getElementById('run-btn').disabled = false;
   }
 }
@@ -609,9 +657,9 @@ checkReady();
 
 </script>
 <nav class="cr-bottom-nav">
-<a class="cr-bottom-btn" href="gioianie_index.html">← Phase 1 · Typology</a>
+<a class="cr-bottom-btn" href="/apps/gioianie/">← Phase 1 · Typology</a>
 <div class="cr-bottom-center">Phase 2 of 4 · Saturation Check</div>
-<a class="cr-bottom-btn" href="sanzognie.html">Phase 3 · Coding →</a>
+<a class="cr-bottom-btn" href="/apps/sanzognie/">Phase 3 · Coding →</a>
 </nav>
 <footer class="edu-footer">
 <div class="footer-entity">
