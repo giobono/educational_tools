@@ -1,19 +1,16 @@
-# ── beta asks crawlers to stay out ────────────────────────────────────────
-# SD's crawler ruling of 23 Oct 2026, §2.1 (beta.ebono.au: `Disallow: /`,
-# plus `noindex`), landed under SD's brief to D2Dev of 27 Nov 2026.
+# ── Crawlers: SD-R23 §4 (8 Dec 2026), on CD's list of 8 Dec ──────────────
+# Corrects SD's crawler ruling of 23 Oct, whose beta line (Disallow: / plus
+# noindex) stood here from 27 Nov. One tree serves beta (develop) and edu
+# (main), so beta's rule is keyed to its host name.
 #
-# One tree serves beta (develop) and edu (main), and the ruling gives each
-# host its own line, so both rules below are keyed to beta's host name. On
-# edu they do nothing, and a promotion does not change what edu serves.
-# There is deliberately no robots.txt in the tree: edu's line (gated tool
-# pages disallowed; the landing page at CD's call) is not written yet.
+# beta: every response is noindex, and robots.txt is silent: there is no
+#   robots.txt in the tree, so it answers 404 and blocks nothing.
+# edu:  the pages that present the tools may be indexed: the home page, the
+#   method specifications under /methods/, and each switched-on app's landing
+#   page (app_gate.php decides those). Everything else is noindex. robots.txt
+#   is silent here too, because a blocked crawler never reads the header.
 #
-# The note further down, that robots.txt stays silent on the application
-# paths so that a crawler can read their noindex header, still describes edu.
-# On beta the ruling asks for both, so a crawler that obeys the Disallow
-# never fetches a page to read the header; the header is for one that does.
-#
-# robots.txt is a request to well-behaved crawlers, not a lock (ruling §2.2).
+# robots.txt is a request to well-behaved crawlers, not a lock.
 
 <IfModule mod_setenvif.c>
   SetEnvIfNoCase Host ^beta\.ebono\.au$ EDU_BETA_HOST
@@ -21,10 +18,26 @@
 <IfModule mod_headers.c>
   Header always set X-Robots-Tag "noindex, nofollow" env=EDU_BETA_HOST
 </IfModule>
+
+# Not on CD's indexed list: the sign-in callback, the page-header fragment,
+# and the PHP endpoints.
+<FilesMatch "^(callback\.html|edu_header\.html|contact\.php|apps-enabled\.php|mail-config\.example\.php)$">
+  <IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </IfModule>
+</FilesMatch>
+
+# An indexed page reached with something in its address (a return from a
+# purchase, a run, a session or a project) is noindex.
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteCond %{HTTP_HOST} ^beta\.ebono\.au$ [NC]
-  RewriteRule ^robots\.txt$ robots_beta.txt [L]
+  RewriteCond %{QUERY_STRING} .
+  RewriteRule ^(index\.html)?$ - [E=EDU_QUERY_PAGE:1]
+  RewriteCond %{QUERY_STRING} .
+  RewriteRule ^methods/ - [E=EDU_QUERY_PAGE:1]
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow" env=EDU_QUERY_PAGE
 </IfModule>
 
 # ── Application pages route through the flag ──────────────────────────────
