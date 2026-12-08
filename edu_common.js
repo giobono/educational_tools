@@ -707,7 +707,7 @@ window.enforceAppActive = function enforceAppActive() {
     <style>body{font-family:sans-serif;background:#05070a;color:#eee;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;}
     a{color:#7ec8e3;}</style></head><body><div>
     <h1>Not available in this environment</h1>
-    <p>${window.escHtml(cfg.appId || 'This application')} is currently switched off here.</p>
+    <p>${window.escHtml(cfg.appId || 'This application')} isn't available here.</p>
     <p><a href="/">Return to the homepage</a></p>
     </div></body></html>`);
   document.close();

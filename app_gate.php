@@ -35,14 +35,24 @@ if (!in_array($app, $allowed, true) || !$isPage) {
     exit;
 }
 
-// noindex on these paths in BOTH flag states, so switching an application on
-// for beta does not silently switch indexing on with it (CD §4).
-header('X-Robots-Tag: noindex, nofollow');
-
 $configPath = __DIR__ . "/../config/apps/$app/config.js";
 $active = true;  // absent config leaves the app reachable, matching apps-enabled.php
 if (is_file($configPath) && preg_match('/appActive\s*:\s*(true|false)/', file_get_contents($configPath), $m)) {
     $active = $m[1] === 'true';
+}
+
+// Crawlers (SD-R23 §4; CD's list, handoff to D2Dev of 8 Dec 2026, §2). On edu,
+// a switched-on app's landing page, as a signed-out visitor reaches it, may be
+// indexed: its front page, at an address carrying nothing else. Everything
+// else here is noindex: a second page, an address with a run, a session or a
+// project in it, the superseded corres_v2, an app switched off (it moves to
+// the indexed list when its flag is turned on, with no further act), and
+// every page on beta.
+$isBeta = strcasecmp($_SERVER['HTTP_HOST'] ?? '', 'beta.ebono.au') === 0;
+$extra = array_diff(array_keys($_GET), ['app', 'page']);
+$indexable = !$isBeta && $active && $app !== 'corres_v2' && $page === 'index.html' && !$extra;
+if (!$indexable) {
+    header('X-Robots-Tag: noindex, nofollow');
 }
 
 if (!$active) {
@@ -63,7 +73,7 @@ if (!$active) {
        . 'align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;}'
        . 'a{color:#7ec8e3;}</style></head><body><div>'
        . '<h1>Not available in this environment</h1>'
-       . "<p>$name is currently switched off here.</p>"
+       . "<p>$name isn't available here.</p>"
        . '<p><a href="/">Return to the homepage</a></p>'
        . '</div></body></html>';
     exit;
