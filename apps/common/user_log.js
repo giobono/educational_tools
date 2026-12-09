@@ -38,15 +38,39 @@
     return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // The `#` lines at the head of a carried CSV, word for word (OD's brief of
+  // 9 Dec 2026, part 2, §2.8). Nothing is parsed or judged; the file is not changed.
+  function headerLines(text) {
+    const out = [];
+    for (const line of String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+      if (!line.startsWith('#')) break;
+      out.push(line.slice(0, 2000));
+      if (out.length === 200) break;
+    }
+    return out;
+  }
+
+  async function headOf(file) {
+    return (file && typeof file.slice === 'function') ? await file.slice(0, 262144).text() : '';
+  }
+
+  async function post(t, payload) {
+    await fetch(`${apiBase()}/v1/records/log`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      body: JSON.stringify(payload),
+    });
+  }
+
   async function report(kind, app, name, data) {
     const t = await token();
     if (!t) return;
     const hash = await sha256(data);
-    await fetch(`${apiBase()}/v1/records/log`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
-      body: JSON.stringify({ kind, app, name, sha256: hash }),
-    });
+    const payload = { kind, app, name, sha256: hash };
+    if (/\.csv$/i.test(name)) {
+      payload.header_lines = headerLines(typeof data === 'string' ? data : await headOf(data));
+    }
+    await post(t, payload);
   }
 
   // Fire and forget: the page never waits, and nothing here can throw into it.
@@ -55,6 +79,23 @@
   }
   function uploaded(app, file) {
     try { report('upload', app, (file && file.name) || 'file', file).catch(() => {}); } catch (_) {}
+  }
+
+  // A corpus: each chosen file's own bytes fingerprinted, reported as one set
+  // when the run starts (part 2, §2.3). Fingerprints and names only, never
+  // content. It runs beside the work; if the person leaves first, nothing is
+  // recorded, and that is acceptable.
+  async function reportSet(app, files) {
+    const t = await token();
+    const list = Array.from(files || []).filter(f => f && typeof f.arrayBuffer === 'function');
+    if (!t || !list.length) return;
+    await post(t, {
+      kind: 'upload', app,
+      files: await Promise.all(list.map(async f => ({ name: f.name, sha256: await sha256(f) }))),
+    });
+  }
+  function uploadedSet(app, files) {
+    try { reportSet(app, files).catch(() => {}); } catch (_) {}
   }
 
   async function downloadLog() {
@@ -78,7 +119,9 @@
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({ text }),
     });
-    return res.ok;
+    // Part 2, §2.7: a line the server could not write answers 200 with
+    // recorded: false, and is not shown as added.
+    return res.ok && (await res.json()).recorded === true;
   }
 
   // One line at the foot of the page, for a signed-in person only.
@@ -113,5 +156,5 @@
     mount().catch(() => {});
   }
 
-  window.ArtieUserLog = { downloaded, uploaded, sha256, downloadLog, addNote };
+  window.ArtieUserLog = { downloaded, uploaded, uploadedSet, sha256, downloadLog, addNote };
 })();
