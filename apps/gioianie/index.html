@@ -17,9 +17,10 @@
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612080930"></script>
+  <script src="/apps/common/metering_strings.js?v=202612091200"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
   <script src="/apps/common/metering.js?v=202612080930"></script>
+  <script src="/apps/common/user_log.js?v=202612091200"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
   <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
   <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
@@ -573,6 +574,8 @@ function exportCSV(terms) {
   a.download = `CR_Phase1_CandidateTerms_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+  // The user log (OD's brief of 9 Dec, §4): the exact bytes saved, by fingerprint.
+  window.ArtieUserLog && window.ArtieUserLog.downloaded('gioianie', a.download, content);
 }
 
   document.addEventListener('DOMContentLoaded', async () => {

@@ -17,9 +17,10 @@
   <!-- Metering phase 3: sign-in, the Terms, the allowance banner and the stop
        (OD brief v1.1 of 19 Nov 2026). The strings are CD's. -->
   <script src="/apps/common/config.php"></script>
-  <script src="/apps/common/metering_strings.js?v=202612080930"></script>
+  <script src="/apps/common/metering_strings.js?v=202612091200"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
   <script src="/apps/common/metering.js?v=202612080930"></script>
+  <script src="/apps/common/user_log.js?v=202612091200"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'sanzognie' }));</script>
   <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
@@ -187,6 +188,7 @@ checkpointZone.addEventListener('drop', e => {
 });
 
 async function loadCheckpoint(file) {
+  window.ArtieUserLog && window.ArtieUserLog.uploaded('sanzognie', file);
   try {
     const text = await file.text();
     priorRows  = parseCheckpointCSV(text);
@@ -286,6 +288,7 @@ typologyZone.addEventListener('drop', e => {
 });
 
 async function loadTypology(file) {
+  window.ArtieUserLog && window.ArtieUserLog.uploaded('sanzognie', file);
   try {
     const text = await file.text();
     typology = parseTypologyCSV(text);
@@ -820,11 +823,10 @@ function exportDTM(rows, concepts, mode, isCheckpoint = false, info = {}) {
     lines.push(cells.join(','));
   });
 
-  download(
-    `CR_Phase3_DTM_${label}_${today()}.csv`,
-    lines.join('\n'),
-    'text/csv'
-  );
+  const dtmName = `CR_Phase3_DTM_${label}_${today()}.csv`;
+  const dtmCsv = lines.join('\n');
+  download(dtmName, dtmCsv, 'text/csv');
+  window.ArtieUserLog && window.ArtieUserLog.downloaded('sanzognie', dtmName, dtmCsv);
 }
 
 // ── DTM preview render ────────────────────────────────────────────────
