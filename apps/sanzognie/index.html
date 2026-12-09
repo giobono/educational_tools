@@ -20,7 +20,7 @@
   <script src="/apps/common/metering_strings.js?v=202612091200"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
   <script src="/apps/common/metering.js?v=202612080930"></script>
-  <script src="/apps/common/user_log.js?v=202612091200"></script>
+  <script src="/apps/common/user_log.js?v=202612091930"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'sanzognie' }));</script>
   <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
@@ -509,6 +509,8 @@ async function runCoding(opts = {}) {
   // Identify which corpus docs still need coding. "Try again" (§2.3.2)
   // codes only the documents the last run left out.
   const pending = opts.only ? corpusDocs.filter(d => opts.only.includes(d.id)) : corpusDocs.filter(d => !priorRows[d.name]);
+  // OD's brief of 9 Dec 2026, part 2, §2.3: the corpus as chosen, by fingerprint, beside the run (not on a retry).
+  if (!opts.only) window.ArtieUserLog && window.ArtieUserLog.uploadedSet('sanzognie', corpusDocs.map(d => d.file));
   const skipped = opts.only ? [] : corpusDocs.filter(d =>  priorRows[d.name]);
   document.getElementById('sz-leftout').innerHTML = '';
 

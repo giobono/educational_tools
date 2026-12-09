@@ -20,7 +20,7 @@
   <script src="/apps/common/metering_strings.js?v=202612091200"></script>
   <script src="/apps/common/signin.js?v=202611251530"></script>
   <script src="/apps/common/metering.js?v=202612080930"></script>
-  <script src="/apps/common/user_log.js?v=202612091200"></script>
+  <script src="/apps/common/user_log.js?v=202612091930"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
   <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
@@ -301,7 +301,7 @@ async function handleDocFile(idx, file) {
     return;
   }
 
-  docSlots[idx] = { name: file.name, text: sanitiseText(text.substring(0, 8000)) };
+  docSlots[idx] = { name: file.name, text: sanitiseText(text.substring(0, 8000)), file };
 
   const slot = document.getElementById(`doc-slot-${idx}`);
   slot.className = 'doc-slot filled';
@@ -422,6 +422,8 @@ async function runPhase2(opts = {}) {
   document.getElementById('run-btn').disabled = true;
 
   const activeDocs = docSlots.filter(Boolean).filter(d => !opts.only || opts.only.includes(d.name));
+  // OD's brief of 9 Dec 2026, part 2, §2.3: the batch, by fingerprint, beside the run (not on a retry).
+  if (!opts.only) window.ArtieUserLog && window.ArtieUserLog.uploadedSet('gioianie', activeDocs.map(d => d.file));
   buildPipeline(activeDocs);
   activeDocs.forEach((_, i) => setPipeState(i, 'active'));
 

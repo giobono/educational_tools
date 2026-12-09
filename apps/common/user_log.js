@@ -81,6 +81,23 @@
     try { report('upload', app, (file && file.name) || 'file', file).catch(() => {}); } catch (_) {}
   }
 
+  // A corpus: each chosen file's own bytes fingerprinted, reported as one set
+  // when the run starts (part 2, §2.3). Fingerprints and names only, never
+  // content. It runs beside the work; if the person leaves first, nothing is
+  // recorded, and that is acceptable.
+  async function reportSet(app, files) {
+    const t = await token();
+    const list = Array.from(files || []).filter(f => f && typeof f.arrayBuffer === 'function');
+    if (!t || !list.length) return;
+    await post(t, {
+      kind: 'upload', app,
+      files: await Promise.all(list.map(async f => ({ name: f.name, sha256: await sha256(f) }))),
+    });
+  }
+  function uploadedSet(app, files) {
+    try { reportSet(app, files).catch(() => {}); } catch (_) {}
+  }
+
   async function downloadLog() {
     const t = await token();
     if (!t) return;
@@ -137,5 +154,5 @@
     mount().catch(() => {});
   }
 
-  window.ArtieUserLog = { downloaded, uploaded, sha256, downloadLog, addNote };
+  window.ArtieUserLog = { downloaded, uploaded, uploadedSet, sha256, downloadLog, addNote };
 })();

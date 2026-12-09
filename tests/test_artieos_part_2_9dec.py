@@ -25,3 +25,29 @@ def test_the_log_sends_the_hash_lines_at_the_head_of_a_csv_word_for_word():
     # A download sends the lines it wrote; an upload, the lines of the file as it came back.
     assert "payload.header_lines = headerLines(typeof data === 'string' ? data : await headOf(data));" in s
     assert "/\\.csv$/i.test(name)" in s
+
+
+# --- 2.3 The corpus's fingerprint ----------------------------------------------
+
+def test_the_log_reports_a_corpus_as_one_set_of_fingerprints_and_names():
+    s = read(LOG)
+    assert "function uploadedSet(app, files)" in s
+    assert "files: await Promise.all(list.map(async f => ({ name: f.name, sha256: await sha256(f) })))" in s
+    assert "uploadedSet" in s.split("window.ArtieUserLog = {", 1)[1]
+
+
+def test_each_page_that_takes_a_corpus_reports_it_as_the_run_starts_without_waiting():
+    wanted = {
+        "apps/gioianie/index.html": "window.ArtieUserLog && window.ArtieUserLog.uploadedSet('gioianie', activeDocs.map(d => d.file));",
+        "apps/gioianie/gioianie_iterate.html": "if (!opts.only) window.ArtieUserLog && window.ArtieUserLog.uploadedSet('gioianie', activeDocs.map(d => d.file));",
+        "apps/sanzognie/index.html": "window.ArtieUserLog && window.ArtieUserLog.uploadedSet('sanzognie', corpusDocs.map(d => d.file));",
+    }
+    for p, line in wanted.items():
+        s = read(p)
+        assert line in s, p
+        assert "await window.ArtieUserLog" not in s, p
+
+
+def test_the_gioianie_pages_keep_each_chosen_file_so_its_own_bytes_are_fingerprinted():
+    assert "slots[idx] = { name: file.name, text: text.substring(0, 8000), file };" in read("apps/gioianie/index.html")
+    assert "docSlots[idx] = { name: file.name, text: sanitiseText(text.substring(0, 8000)), file };" in read("apps/gioianie/gioianie_iterate.html")
