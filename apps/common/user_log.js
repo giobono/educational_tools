@@ -1,0 +1,117 @@
+/* ============================================================================
+ * apps/common/user_log.js — the user log, page side (OD's brief to D2Dev of
+ * 9 Dec 2026, §4; SD's close of 9 Dec, D3).
+ *
+ * The data file a researcher carries is never changed. When the page hands a
+ * file to the person, or the person gives the page one, this computes the
+ * SHA-256 of the file's bytes exactly as saved or chosen and reports it to
+ * POST /v1/records/log. The server links an upload to a matching download, or
+ * records it as new.
+ *
+ * **It never refuses or delays anything.** Nothing here is awaited by the
+ * page, every failure is swallowed, and a signed-out page reports nothing.
+ *
+ * It also shows, for a signed-in person, one small line at the foot of the
+ * page: a link to download their log, and a box to add a line of their own.
+ * Its words are in apps/common/metering_strings.js under S24.
+ *
+ * Uses getToken() from signin.js and the page's CORRES_CONFIG.apiBase.
+ * ============================================================================ */
+
+(function () {
+  const apiBase = () => (window.CORRES_CONFIG && window.CORRES_CONFIG.apiBase) || '';
+  const S = () => ((window.ARTIE_STRINGS || {}).S24) || {};
+
+  async function token() {
+    try { return (typeof window.getToken === 'function') ? await window.getToken() : null; }
+    catch (_) { return null; }
+  }
+
+  async function bytesOf(data) {
+    if (typeof data === 'string') return new TextEncoder().encode(data);
+    if (data && typeof data.arrayBuffer === 'function') return new Uint8Array(await data.arrayBuffer());
+    return new Uint8Array(data);
+  }
+
+  async function sha256(data) {
+    const digest = await crypto.subtle.digest('SHA-256', await bytesOf(data));
+    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function report(kind, app, name, data) {
+    const t = await token();
+    if (!t) return;
+    const hash = await sha256(data);
+    await fetch(`${apiBase()}/v1/records/log`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ kind, app, name, sha256: hash }),
+    });
+  }
+
+  // Fire and forget: the page never waits, and nothing here can throw into it.
+  function downloaded(app, name, content) {
+    try { report('download', app, name, content).catch(() => {}); } catch (_) {}
+  }
+  function uploaded(app, file) {
+    try { report('upload', app, (file && file.name) || 'file', file).catch(() => {}); } catch (_) {}
+  }
+
+  async function downloadLog() {
+    const t = await token();
+    if (!t) return;
+    const res = await fetch(`${apiBase()}/v1/records/log`, { headers: { Authorization: `Bearer ${t}` } });
+    if (!res.ok) return;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `my_artie_log_${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function addNote(text) {
+    const t = await token();
+    if (!t || !text.trim()) return false;
+    const res = await fetch(`${apiBase()}/v1/records/note`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ text }),
+    });
+    return res.ok;
+  }
+
+  // One line at the foot of the page, for a signed-in person only.
+  async function mount() {
+    if (document.getElementById('artie-user-log') || !(await token())) return;
+    const s = S();
+    const box = document.createElement('div');
+    box.id = 'artie-user-log';
+    box.className = 'artie-user-log';
+    box.style.cssText = 'margin:1.5rem auto;max-width:60rem;padding:0 1rem;font-size:.85rem;opacity:.85';
+    box.innerHTML = `<a href="#" id="artie-user-log-get" title="${s.title || ''}">${s.link || 'My log'}</a>
+      · <label for="artie-user-log-note">${s.note_label || ''}</label>
+      <input id="artie-user-log-note" type="text" maxlength="4000" style="width:18rem">
+      <button type="button" id="artie-user-log-add">${s.note_button || 'Add'}</button>
+      <span id="artie-user-log-said" aria-live="polite"></span>`;
+    document.body.appendChild(box);
+    document.getElementById('artie-user-log-get').onclick = (e) => { e.preventDefault(); downloadLog().catch(() => {}); };
+    document.getElementById('artie-user-log-add').onclick = async () => {
+      const input = document.getElementById('artie-user-log-note');
+      const said = document.getElementById('artie-user-log-said');
+      let ok = false;
+      try { ok = await addNote(input.value); } catch (_) {}
+      said.textContent = ok ? (s.note_saved || '') : (s.note_failed || '');
+      if (ok) input.value = '';
+    };
+  }
+
+  window.addEventListener('artie:signed-in', () => { mount().catch(() => {}); });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { mount().catch(() => {}); });
+  } else {
+    mount().catch(() => {});
+  }
+
+  window.ArtieUserLog = { downloaded, uploaded, sha256, downloadLog, addNote };
+})();
