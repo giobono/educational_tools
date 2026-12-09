@@ -335,7 +335,7 @@
   $('#tr-upload').onsubmit = async (ev) => {
     ev.preventDefault();
     const f = $('#tr-file').files[0]; if (!f) return;
-    window.ArtieUserLog && window.ArtieUserLog.uploaded('corres', f);
+    // OD's brief of 9 Dec 2026, part 2, §2.5: the server records this upload from the bytes it receives.
     clearStop();
     const fd = new FormData(); fd.append('file', f); fd.append('corpus_id', $('#tr-cid').value || 'upload');
     try { const t0 = performance.now(); run = await call('POST', '/runs/upload', fd, true); started = Date.now(); const s = (performance.now() - t0) / 1000; $('#p2-time').textContent = 'Upload and check took ' + fmtS(s); afterCheck(s); }

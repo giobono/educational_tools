@@ -51,3 +51,9 @@ def test_each_page_that_takes_a_corpus_reports_it_as_the_run_starts_without_wait
 def test_the_gioianie_pages_keep_each_chosen_file_so_its_own_bytes_are_fingerprinted():
     assert "slots[idx] = { name: file.name, text: text.substring(0, 8000), file };" in read("apps/gioianie/index.html")
     assert "docSlots[idx] = { name: file.name, text: sanitiseText(text.substring(0, 8000)), file };" in read("apps/gioianie/gioianie_iterate.html")
+
+
+# --- 2.5 The server computes the fingerprint where it sees the bytes ---------------
+
+def test_corres_no_longer_reports_the_dtm_upload_the_server_does():
+    assert "ArtieUserLog.uploaded('corres'" not in read("apps/corres/trial.js")

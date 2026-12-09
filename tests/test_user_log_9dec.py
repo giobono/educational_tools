@@ -51,7 +51,7 @@ def test_every_upload_of_a_carried_file_is_reported_without_being_awaited():
     wanted = {
         "apps/gioianie/gioianie_iterate.html": ["window.ArtieUserLog && window.ArtieUserLog.uploaded('gioianie', file);"],
         "apps/sanzognie/index.html": ["window.ArtieUserLog && window.ArtieUserLog.uploaded('sanzognie', file);"],
-        "apps/corres/trial.js": ["window.ArtieUserLog && window.ArtieUserLog.uploaded('corres', f);"],
+        # CorRes's DTM upload is recorded by the server since part 2, §2.5 (test_artieos_part_2_9dec).
     }
     for p, lines in wanted.items():
         s = read(p)
