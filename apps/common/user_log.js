@@ -119,7 +119,9 @@
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({ text }),
     });
-    return res.ok;
+    // Part 2, §2.7: a line the server could not write answers 200 with
+    // recorded: false, and is not shown as added.
+    return res.ok && (await res.json()).recorded === true;
   }
 
   // One line at the foot of the page, for a signed-in person only.

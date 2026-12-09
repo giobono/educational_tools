@@ -57,3 +57,10 @@ def test_the_gioianie_pages_keep_each_chosen_file_so_its_own_bytes_are_fingerpri
 
 def test_corres_no_longer_reports_the_dtm_upload_the_server_does():
     assert "ArtieUserLog.uploaded('corres'" not in read("apps/corres/trial.js")
+
+
+# --- 2.7 A failed log write leaves a trace: the page says so ----------------------
+
+def test_a_note_the_server_did_not_record_is_not_shown_as_added():
+    s = read(LOG)
+    assert "return res.ok && (await res.json()).recorded === true;" in s
