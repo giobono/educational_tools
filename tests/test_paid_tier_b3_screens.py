@@ -75,7 +75,7 @@ def _text(html):
 def test_the_new_strings_are_cds_verbatim():
     s = STRINGS.read_text(encoding="utf-8")
     for text in [
-        "This project has no allowance this month. Contact us to get started.",
+        "This project has no allowance this month. Top up your allowance.",
         "This run belongs to {project}.",
         "Change project",
         "Add use to this project",
@@ -98,6 +98,16 @@ def test_s17_replaces_100_percent_of_0_and_uploads_are_withheld(tmp_path):
     assert "This project has no allowance this month." in _text(r["banner"])
     assert "100%" not in _text(r["banner"])
     assert r["fileDisabled"] is True                         # R1
+    assert "artie-s17-topup" not in r["banner"]               # top-ups off: plain text
+
+
+def test_s17_tops_up_when_top_ups_are_on(tmp_path):
+    p = _project(allowance=0, used=0, remaining=0, used_pct=100.0)
+    r = _page(tmp_path, p, topups=True)
+    assert "This project has no allowance this month. Top up your allowance." in _text(r["banner"]).replace(" .", ".")
+    assert 'id="artie-s17-topup"' in r["banner"]
+    r = _page(tmp_path, p, topups=True, then="document.getElementById('artie-s17-topup').onclick();")
+    assert "Add use to this project" in _text(r["panel"])
 
 
 def test_s20_on_bought_use_and_uploads_open(tmp_path):
@@ -146,7 +156,7 @@ def test_with_top_ups_on_s7_offers_add_use_and_s19_lists_the_packs(tmp_path):
     r = _page(tmp_path, _project(), topups=True, then="window.ArtieMetering.openBuy();")
     t = _text(r["panel"]).replace("&#39;", "'")
     assert "Add use to this project" in t
-    assert "It's added to Standard and used after this month's free allowance." in t
+    assert "It's added to My sanzognie project and used after this month's free allowance." in t
     for aud in (10, 25, 50):
         assert f"A${aud} (including GST)" in t
     assert "Continue to payment" in t
@@ -167,7 +177,7 @@ def test_continue_sends_only_the_pack_and_goes_to_stripe(tmp_path):
 def test_the_return_shows_done_only_once_the_lot_exists(tmp_path):
     search = "?topup=done&session_id=cs_1"
     r = _page(tmp_path, _project(), topups=True, search=search, status={"credited": True})
-    assert "Thank you." in _text(r["panel"]) and "has been added to Standard." in _text(r["panel"])
+    assert "Thank you." in _text(r["panel"]) and "has been added to My sanzognie project." in _text(r["panel"])
     r = _page(tmp_path, _project(), topups=True, search=search, status={"credited": False})
     assert "Thank you." not in _text(r["panel"] or "")
     r = _page(tmp_path, _project(), topups=True, search="?topup=cancelled")
