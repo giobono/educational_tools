@@ -38,15 +38,39 @@
     return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // The `#` lines at the head of a carried CSV, word for word (OD's brief of
+  // 9 Dec 2026, part 2, §2.8). Nothing is parsed or judged; the file is not changed.
+  function headerLines(text) {
+    const out = [];
+    for (const line of String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+      if (!line.startsWith('#')) break;
+      out.push(line.slice(0, 2000));
+      if (out.length === 200) break;
+    }
+    return out;
+  }
+
+  async function headOf(file) {
+    return (file && typeof file.slice === 'function') ? await file.slice(0, 262144).text() : '';
+  }
+
+  async function post(t, payload) {
+    await fetch(`${apiBase()}/v1/records/log`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      body: JSON.stringify(payload),
+    });
+  }
+
   async function report(kind, app, name, data) {
     const t = await token();
     if (!t) return;
     const hash = await sha256(data);
-    await fetch(`${apiBase()}/v1/records/log`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
-      body: JSON.stringify({ kind, app, name, sha256: hash }),
-    });
+    const payload = { kind, app, name, sha256: hash };
+    if (/\.csv$/i.test(name)) {
+      payload.header_lines = headerLines(typeof data === 'string' ? data : await headOf(data));
+    }
+    await post(t, payload);
   }
 
   // Fire and forget: the page never waits, and nothing here can throw into it.
