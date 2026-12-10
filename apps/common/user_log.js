@@ -101,12 +101,16 @@
   async function downloadLog() {
     const t = await token();
     if (!t) return;
-    const res = await fetch(`${apiBase()}/v1/records/log`, { headers: { Authorization: `Bearer ${t}` } });
+    // One piece of work, when the address names one (ArtieOS v0.5 step 5,
+    // §1.6): `?work=<run id>`. Otherwise the whole log, as before.
+    const work = new URLSearchParams(window.location.search).get('work');
+    if (work && !/^[a-z0-9_]{1,128}$/.test(work)) return;
+    const res = await fetch(`${apiBase()}/v1/records/log${work ? `?work=${encodeURIComponent(work)}` : ''}`, { headers: { Authorization: `Bearer ${t}` } });
     if (!res.ok) return;
     const url = URL.createObjectURL(await res.blob());
     const a = document.createElement('a');
     a.href = url;
-    a.download = `my_artie_log_${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `my_artie_log_${new Date().toISOString().slice(0, 10)}${work ? `_${work}` : ''}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   }
