@@ -115,13 +115,24 @@
     URL.revokeObjectURL(url);
   }
 
+  // The piece of work the page has, if any (OD's brief to D2Dev of 13 Dec
+  // 2026, the seven items of SD-R31, §3 outcome 4): a page that has one sets
+  // `ArtieUserLog.workOf` to a function returning its run id. A note written
+  // there carries it as `artieos.work`. A page without one sends none.
+  function pageWork() {
+    let w = null;
+    try { const f = window.ArtieUserLog && window.ArtieUserLog.workOf; w = (typeof f === 'function') ? f() : null; } catch (_) { w = null; }
+    return (typeof w === 'string' && /^[a-z0-9_]{1,128}$/.test(w)) ? w : null;
+  }
+
   async function addNote(text) {
     const t = await token();
     if (!t || !text.trim()) return false;
+    const work = pageWork();
     const res = await fetch(`${apiBase()}/v1/records/note`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify(work ? { text, work } : { text }),
     });
     // Part 2, §2.7: a line the server could not write answers 200 with
     // recorded: false, and is not shown as added.
@@ -160,5 +171,6 @@
     mount().catch(() => {});
   }
 
-  window.ArtieUserLog = { downloaded, uploaded, uploadedSet, sha256, downloadLog, addNote };
+  // `workOf` is set by a page that has a piece of work (see pageWork).
+  window.ArtieUserLog = { downloaded, uploaded, uploadedSet, sha256, downloadLog, addNote, workOf: null };
 })();

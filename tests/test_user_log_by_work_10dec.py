@@ -26,4 +26,4 @@ def test_the_request_and_the_file_name_carry_it_only_when_there_is_one():
 
 def test_the_corres_page_loads_the_new_file():
     s = (ROOT / "apps/corres/index.html").read_text(encoding="utf-8")
-    assert re.search(r'user_log\.js\?v=202612101600"', s)
+    assert re.search(r'user_log\.js\?v=202612131400"', s)  # changed again 13 Dec (notes carry their work)

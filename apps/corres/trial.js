@@ -16,6 +16,9 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PAGES = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
   let run = null;          // the run's public state
+  // A note added on this page carries its run as the piece of work (OD's brief
+  // to D2Dev of 13 Dec 2026, §3 outcome 4).
+  if (window.ArtieUserLog) window.ArtieUserLog.workOf = () => (run && run.run_id) || null;
   let frames = null;       // the frames view
   let started = null;      // when this run began, for the clock
   let reached = 1;         // the furthest page reached
