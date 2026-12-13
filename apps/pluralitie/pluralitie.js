@@ -23,6 +23,9 @@
   const api = path => `${window.CORRES_CONFIG.apiBase}/v1/pluralitie/${path}`;
 
   let session = null;
+  // A note added here carries the CorRes run the session was opened on, its
+  // piece of work (OD's brief to D2Dev of 13 Dec 2026, §3 outcome 4).
+  if (window.ArtieUserLog) window.ArtieUserLog.workOf = () => (session && session.source && session.source.run_id) || null;
   let busy = false;
 
   function showError(msg) { const b = $('pl-error'); b.textContent = msg; b.style.display = 'block'; b.scrollIntoView({ block: 'center' }); }
