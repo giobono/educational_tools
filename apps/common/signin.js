@@ -113,13 +113,24 @@
     }
   };
 
+  // What the sign-in request carries (OD's brief to D2Dev of 10 Dec 2026).
+  // An email the person typed is a hint only, and the supplier hands back any
+  // session still open in this browser: on 10 Dec a person who typed one
+  // address on beta was signed in as the one signed in earlier on edu, which
+  // shares the supplier. So when an email is typed, the supplier is also told
+  // to show its form (`prompt: 'login'`). Without one, the open session is
+  // reused, as before.
+  window.artieSignInOptions = function artieSignInOptions(hint) {
+    const options = {};
+    if (hint) options.authUrlParams = { login_hint: hint, prompt: 'login' };
+    return options;
+  };
+
   window.signIn = async function signIn(returnTo, hint) {
     const k = await client();
     // The callback page reads this to send the browser back (Part B.2.1).
     try { sessionStorage.setItem(RETURN_KEY, returnTo || window.location.href); } catch (_) { /* private mode */ }
-    const options = {};
-    if (hint) options.authUrlParams = { login_hint: hint };
-    await k.login(options);
+    await k.login(window.artieSignInOptions(hint));
   };
 
   // Called by /auth/callback.html. Creating the client completes the code

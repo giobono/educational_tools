@@ -147,6 +147,17 @@ window.ARTIE_STRINGS = {
   // speaking for another app. {limit} is the server's limit.
   S23: { text: 'Your typology has {nn} concepts. Coding is free for up to {limit}; above that, you\'ll need to top up.' },
   S22: { text: '{app}\'s free limit is {limit} concepts; your typology has {nn}. Merge or remove concepts to come within it, or top up your allowance to code with all {nn}.' },
+  // S24 — the user log (OD's brief to D2Dev of 9 Dec 2026, §4.3.5). **D2Dev's
+  // placeholder words, not CD's yet:** listed in D2Dev's return for CD. Beta
+  // only until a Promotion Record carries them.
+  S24: {
+    link:        'My log',
+    title:       'Download your log: every file this tool and you have handed each other, and your own notes.',
+    note_label:  'Add a line to your log:',
+    note_button: 'Add',
+    note_saved:  'Added to your log.',
+    note_failed: 'That line was not added. Try again.',
+  },
 
   // Text CD has not written. Marked so a reader sees it is not copy.
   UNFILLED: {
