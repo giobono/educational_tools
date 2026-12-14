@@ -1,0 +1,34 @@
+"""
+Deleting one's data, page side (OD's brief to D2Dev of 13 Dec 2026, §6 outcome
+1): from the account panel, after one confirmation that says what goes and
+what stays. Every new string is marked as a placeholder until CD rules it.
+
+Run from the work tree: `python -m pytest -q tests`. Plain stdlib.
+"""
+import os
+from pathlib import Path
+
+ROOT = Path(os.environ.get("ARTIE_FRONT_END_ROOT") or Path(__file__).resolve().parents[1])
+
+
+def text(rel):
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_the_account_panel_offers_deletion_with_one_confirmation():
+    js = text("apps/common/metering.js")
+    assert 'id="artie-account-delete"' in js
+    body = js[js.index("async function deleteMyData"):js.index("async function refresh")]
+    assert body.index("window.confirm(str('S26.confirm'))") < body.index("/v1/account/delete-data")
+    assert "JSON.stringify({ confirm: true })" in body and "res.status === 409" in body
+
+
+def test_the_confirmation_says_what_goes_and_what_stays():
+    s = text("apps/common/metering_strings.js")
+    s26 = s[s.index("// S26"):s.index("UNFILLED: {")]
+    assert "PLACEHOLDER WORDING, pending CD" in s26
+    confirm = s26[s26.index("confirm:"):s26.index("done:")]
+    for goes in ("everything you uploaded", "everything ArtieEd made from it", "cannot be undone"):
+        assert goes in confirm
+    for stays in ("Your account stays", "signed in", "balance", "purchases and charges"):
+        assert stays in confirm

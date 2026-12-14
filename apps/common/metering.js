@@ -161,6 +161,23 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  // §6 (OD's brief to D2Dev of 13 Dec 2026): delete one's data, after one
+  // confirmation that says what goes and what stays. The account stays.
+  async function deleteMyData() {
+    const said = $('artie-account-delete-said');
+    if (!window.confirm(str('S26.confirm'))) return;
+    const t = await token();
+    if (!t) throw new Error('signed out');
+    const res = await fetch(`${apiBase()}/v1/account/delete-data`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ confirm: true }),
+    });
+    if (res.status === 409) { if (said) said.textContent = str('S26.running'); return; }
+    if (!res.ok) throw new Error(String(res.status));
+    const out = await res.json();
+    if (said) said.textContent = out.deleted ? str('S26.done') : str('S26.failed');
+  }
+
   async function refresh() {
     const t = await token();
     state.signedIn = !!t;
@@ -445,7 +462,11 @@
       ${cur && topupsOn() ? `<button type="button" class="cr-gate-action" id="artie-account-topup">${esc(str('S7.topup_button'))}</button>` : ''}
       <p><button type="button" class="cr-gate-action" id="artie-account-export" title="${esc(str('S25.title'))}">${esc(str('S25.button'))}</button>
         <span id="artie-account-export-said" aria-live="polite"></span></p>
+      <p><button type="button" class="cr-gate-action" id="artie-account-delete">${esc(str('S26.button'))}</button>
+        <span id="artie-account-delete-said" aria-live="polite"></span></p>
     </section>`;
+    const del = $('artie-account-delete');
+    if (del) del.onclick = () => { deleteMyData().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S26.failed'); }); };
     const exp = $('artie-account-export');
     if (exp) exp.onclick = () => { downloadEverything().catch(() => { const s = $('artie-account-export-said'); if (s) s.textContent = str('S25.failed'); }); };
     if (el.querySelectorAll) el.querySelectorAll('input[name="artie-project"]').forEach(r => { r.onchange = () => chooseProject(r.value); });
