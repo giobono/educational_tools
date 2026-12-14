@@ -167,6 +167,16 @@ window.ARTIE_STRINGS = {
     failed: 'The download did not start. Try again.',
   },
 
+  // S26 — deleting one's data (OD's brief to D2Dev of 13 Dec 2026, §6 outcome
+  // 1). **PLACEHOLDER WORDING, pending CD.** Listed in D2Dev's return.
+  S26: {
+    button:  'Delete my data',
+    confirm: 'Delete your data from ArtieEd?\n\nThis removes everything you uploaded and everything ArtieEd made from it: your analyses, your sessions, your log and your notes. It cannot be undone. Download everything of yours first if you want to keep it.\n\nYour account stays: you stay signed in, and your projects, your balance and your history of purchases and charges are kept.',
+    done:    'Your data has been deleted. Your account is as it was.',
+    running: 'An analysis of yours is still running. Delete your data when it has finished.',
+    failed:  'Your data was not completely deleted. Try again.',
+  },
+
   // Text CD has not written. Marked so a reader sees it is not copy.
   UNFILLED: {
     // The banner when allowanceDisplay is 'ebonis' (phase 3 brief §2). CD's
