@@ -175,7 +175,13 @@
     if (res.status === 409) { if (said) said.textContent = str('S26.running'); return; }
     if (!res.ok) throw new Error(String(res.status));
     const out = await res.json();
-    if (said) said.textContent = out.deleted ? str('S26.done') : str('S26.failed');
+    if (!out.deleted) { if (said) said.textContent = str('S26.failed'); return; }
+    // The page still holds what it showed before: a run, a session, its
+    // frames. They are gone from the server, so the page starts again, at its
+    // own address with any run or session dropped (found by the OD human half
+    // on stop 2's walk, 14 Dec).
+    window.alert(str('S26.done'));
+    window.location.replace(window.location.pathname);
   }
 
   async function refresh() {

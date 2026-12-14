@@ -41,3 +41,11 @@ def test_the_slim_bar_offers_both_acts_too():
     bar = js[js.index("function renderBar"):js.index("function renderAccount")]
     assert 'id="artie-bar-export"' in bar and 'id="artie-bar-delete"' in bar
     assert "downloadEverything()" in bar and "deleteMyData()" in bar
+
+
+def test_after_deletion_the_page_starts_again_without_the_run():
+    """Found on stop 2's walk: pluralitie still showed the deleted run."""
+    js = text("apps/common/metering.js")
+    body = js[js.index("async function deleteMyData"):js.index("async function refresh")]
+    assert "window.location.replace(window.location.pathname)" in body
+    assert body.index("if (!out.deleted)") < body.index("window.location.replace")
