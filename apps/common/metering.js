@@ -426,12 +426,19 @@
     if (!el) return;
     const email = state.account && state.account.person && state.account.person.email;
     if (!state.signedIn || !email) { el.innerHTML = ''; return; }
+    // Item 7 and §6 (OD's brief to D2Dev of 13 Dec 2026): the slim bar, on
+    // CorRes and the home page, has no account panel, so it offers the two
+    // account acts itself. Found by the OD human half on stop 2's walk.
     el.innerHTML = `<div class="artie-banner artie-bar" role="status">
       <span class="artie-technical">${esc(email)}</span>
       <span class="artie-banner-controls">
+        <button type="button" id="artie-bar-export" title="${esc(str('S25.title'))}">${esc(str('S25.button'))}</button>
+        <button type="button" id="artie-bar-delete">${esc(str('S26.button'))}</button>
         <button type="button" id="artie-bar-signout">${esc(str('S16.signout'))}</button>
-      </span></div>`;
+      </span><span id="artie-account-delete-said" aria-live="polite"></span></div>`;
     $('artie-bar-signout').onclick = () => window.signOut();
+    $('artie-bar-export').onclick = () => { downloadEverything().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S25.failed'); }); };
+    $('artie-bar-delete').onclick = () => { deleteMyData().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S26.failed'); }); };
   }
 
   // S16. No ceiling or pool figure, and no provider tokens (CD seat file

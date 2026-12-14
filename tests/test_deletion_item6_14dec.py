@@ -32,3 +32,12 @@ def test_the_confirmation_says_what_goes_and_what_stays():
         assert goes in confirm
     for stays in ("Your account stays", "signed in", "balance", "purchases and charges"):
         assert stays in confirm
+
+
+def test_the_slim_bar_offers_both_acts_too():
+    """CorRes and the home page show the slim bar, which has no account panel;
+    found on stop 2's walk (14 Dec)."""
+    js = text("apps/common/metering.js")
+    bar = js[js.index("function renderBar"):js.index("function renderAccount")]
+    assert 'id="artie-bar-export"' in bar and 'id="artie-bar-delete"' in bar
+    assert "downloadEverything()" in bar and "deleteMyData()" in bar
