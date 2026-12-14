@@ -147,13 +147,14 @@
     box.id = 'artie-user-log';
     box.className = 'artie-user-log';
     box.style.cssText = 'margin:1.5rem auto;max-width:60rem;padding:0 1rem;font-size:.85rem;opacity:.85';
-    box.innerHTML = `<a href="#" id="artie-user-log-get" title="${s.title || ''}">${s.link || 'My log'}</a>
-      · <label for="artie-user-log-note">${s.note_label || ''}</label>
+    // "My log" left this line on 14 Dec: it is inside "Download everything of
+    // mine" and "Your whole analysis" (the page rebuild brief, §2). "Add a line
+    // to your log" stays.
+    box.innerHTML = `<label for="artie-user-log-note">${s.note_label || ''}</label>
       <input id="artie-user-log-note" type="text" maxlength="4000" style="width:18rem">
       <button type="button" id="artie-user-log-add">${s.note_button || 'Add'}</button>
       <span id="artie-user-log-said" aria-live="polite"></span>`;
     document.body.appendChild(box);
-    document.getElementById('artie-user-log-get').onclick = (e) => { e.preventDefault(); downloadLog().catch(() => {}); };
     document.getElementById('artie-user-log-add').onclick = async () => {
       const input = document.getElementById('artie-user-log-note');
       const said = document.getElementById('artie-user-log-said');
