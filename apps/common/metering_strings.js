@@ -159,6 +159,14 @@ window.ARTIE_STRINGS = {
     note_failed: 'That line was not added. Try again.',
   },
 
+  // S25 — taking everything away (OD's brief to D2Dev of 13 Dec 2026, §5,
+  // item 7). **PLACEHOLDER WORDING, pending CD.** Listed in D2Dev's return.
+  S25: {
+    button: 'Download everything of mine',
+    title:  'One archive of everything ArtieEd keeps of your work, with your account history. It opens without ArtieEd.',
+    failed: 'The download did not start. Try again.',
+  },
+
   // Text CD has not written. Marked so a reader sees it is not copy.
   UNFILLED: {
     // The banner when allowanceDisplay is 'ebonis' (phase 3 brief §2). CD's
