@@ -31,7 +31,7 @@ def test_corres_and_pluralitie_name_their_piece_of_work():
 
 def test_pluralitie_loads_the_log_before_its_own_script():
     html = (ROOT / "apps/pluralitie/index.html").read_text(encoding="utf-8")
-    log = html.index('/apps/common/user_log.js?v=202612131400"')
+    log = html.index('/apps/common/user_log.js?v=202612141800"')
     assert log < html.index("pluralitie.js?v=202612131400")
     assert log > html.index("/apps/common/signin.js")
 
@@ -41,4 +41,4 @@ def test_every_page_loads_the_same_log():
              "apps/gioianie/gioianie_iterate.html", "apps/sanzognie/index.html"]
     for p in pages:
         found = re.findall(r"user_log\.js\?v=(\d+)", (ROOT / p).read_text(encoding="utf-8"))
-        assert found == ["202612131400"], p
+        assert found == ["202612141800"], p

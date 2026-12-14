@@ -238,6 +238,11 @@ window.CR3_HOVERS = {
   "hover": "The whole corpus is analysed first. Where a frame turns out to belong mainly to one kind of document, the checklist offers to analyse the kinds apart.",
   "link": "who-voices-each-frame"
  },
+ // OD's brief of 14 Dec 2026, the page rebuild, §1: the specification's meanings, in the hover only. PLACEHOLDER WORDING, pending CD.
+ "p5.can_say": {
+  "hover": "In the method's terms this is descriptive: the pattern is in your documents, under the settings chosen, and nothing has yet tested it against a question you set. Confirmatory is a contrast you stated before the analysis and then tested; a frame is never confirmatory on its own.",
+  "link": "how-firm-is-a-frame"
+ },
  "p5.tier.descriptive": {
   "hover": "Descriptive: the pattern is in your data. Stable: it also beats what shuffled data would give. Robust: it also survives the alternative settings.",
   "link": "how-firm-is-a-frame"

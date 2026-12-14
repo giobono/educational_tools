@@ -36,5 +36,5 @@ def test_every_page_loads_the_new_scripts():
     for page in ["index.html", "apps/corres/index.html", "apps/pluralitie/index.html", "apps/gioianie/index.html",
                  "apps/gioianie/gioianie_iterate.html", "apps/sanzognie/index.html"]:
         html = text(page)
-        assert "metering.js?v=202612141645" in html and "metering_strings.js?v=202612141530" in html, page
-    assert "trial.js?v=202612141600" in text("apps/corres/index.html")
+        assert "metering.js?v=202612141800" in html and "metering_strings.js?v=202612141800" in html, page
+    assert "trial.js?v=202612141800" in text("apps/corres/index.html")

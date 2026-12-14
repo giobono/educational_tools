@@ -171,7 +171,9 @@ window.ARTIE_STRINGS = {
   // 1). **PLACEHOLDER WORDING, pending CD.** Listed in D2Dev's return.
   S26: {
     button:  'Delete my data',
-    confirm: 'Delete your data from ArtieEd?\n\nThis removes everything you uploaded and everything ArtieEd made from it: your analyses, your sessions, your log and your notes. It cannot be undone. Download everything of yours first if you want to keep it.\n\nYour account stays: you stay signed in, and your projects, your balance and your history of purchases and charges are kept.',
+    // The retention statement, AD's interim wording with OD's two additions
+    // (the page rebuild brief, §3). PLACEHOLDER WORDING, pending CD.
+    confirm: 'Delete your data from ArtieEd?\n\nDeleting your data protects your privacy. It removes your research from Ebono\'s systems: your uploads, analyses, log and any feedback you sent us from the page. After deletion, neither Ebono nor any language model we use can reach it through our tools.\n\nTwo exceptions. Backups taken before maintenance keep a copy for up to 30 days. Text you sent to a language model while using our other tools is held by that model\'s provider under its own terms.\n\nYour account, sign-in, purchases and charges are kept. They name no analysis.\n\nDownload everything of yours before you delete it. Deleting cannot be undone.',
     done:    'Your data has been deleted. Your account is as it was.',
     running: 'An analysis of yours is still running. Delete your data when it has finished.',
     failed:  'Your data was not completely deleted. Try again.',

@@ -438,13 +438,13 @@
     el.innerHTML = `<div class="artie-banner artie-bar" role="status">
       <span class="artie-technical">${esc(email)}</span>
       <span class="artie-banner-controls">
-        <button type="button" id="artie-bar-export" title="${esc(str('S25.title'))}">${esc(str('S25.button'))}</button>
-        <button type="button" id="artie-bar-delete">${esc(str('S26.button'))}</button>
+        ${state.actsOnPage ? '' : `<button type="button" id="artie-bar-export" title="${esc(str('S25.title'))}">${esc(str('S25.button'))}</button>
+        <button type="button" id="artie-bar-delete">${esc(str('S26.button'))}</button>`}
         <button type="button" id="artie-bar-signout">${esc(str('S16.signout'))}</button>
       </span><span id="artie-account-delete-said" aria-live="polite"></span></div>`;
     $('artie-bar-signout').onclick = () => window.signOut();
-    $('artie-bar-export').onclick = () => { downloadEverything().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S25.failed'); }); };
-    $('artie-bar-delete').onclick = () => { deleteMyData().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S26.failed'); }); };
+    if (!state.actsOnPage) $('artie-bar-export').onclick = () => { downloadEverything().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S25.failed'); }); };
+    if (!state.actsOnPage) $('artie-bar-delete').onclick = () => { deleteMyData().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S26.failed'); }); };
   }
 
   // S16. No ceiling or pool figure, and no provider tokens (CD seat file
@@ -722,6 +722,10 @@
     state.product = (opts && opts.product) || state.appId;
     state.banner = !(opts && opts.banner === false);
     state.accountBar = !state.banner && !!(opts && opts.accountBar);
+    // A page that offers the two account acts itself (CorRes, on page 7) says
+    // so, and its slim bar does not repeat them (the page rebuild brief, §2:
+    // no page shows the same button twice).
+    state.actsOnPage = !!(opts && opts.accountActsOnPage);
     state.signInPanel = !(opts && opts.signInPanel === false);
     mount();
     window.addEventListener('artie:signed-in', () => { refresh().catch(() => {}); });
@@ -730,5 +734,5 @@
   }
 
   window.ArtieMetering = { init, token, projectId, chooseProject, observeResponse, requireTerms, handled, refresh,
-                           openBuy, buy, conceptNotice, setPartial };
+                           openBuy, buy, conceptNotice, setPartial, downloadEverything, deleteMyData };
 })();

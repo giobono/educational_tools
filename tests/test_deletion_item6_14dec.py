@@ -28,10 +28,14 @@ def test_the_confirmation_says_what_goes_and_what_stays():
     s26 = s[s.index("// S26"):s.index("UNFILLED: {")]
     assert "PLACEHOLDER WORDING, pending CD" in s26
     confirm = s26[s26.index("confirm:"):s26.index("done:")]
-    for goes in ("everything you uploaded", "everything ArtieEd made from it", "cannot be undone"):
+    # Since 14 Dec the confirmation carries the retention statement (the page
+    # rebuild brief, §3): what goes, the two exceptions, and what stays.
+    for goes in ("your uploads, analyses, log and any feedback", "cannot be undone", "Download everything of yours"):
         assert goes in confirm
-    for stays in ("Your account stays", "signed in", "balance", "purchases and charges"):
-        assert stays in confirm
+    for exception in ("Backups taken before maintenance keep a copy for up to 30 days",
+                      "held by that model\\'s provider under its own terms"):
+        assert exception in confirm
+    assert "Your account, sign-in, purchases and charges are kept. They name no analysis." in confirm
 
 
 def test_the_slim_bar_offers_both_acts_too():
