@@ -815,6 +815,15 @@
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) { fail(err); }
   }
+  // Item 7 (OD's brief to D2Dev of 13 Dec 2026, §5): the whole piece of work.
+  async function downloadWhole() {
+    try {
+      const r = await fetchExport(`/runs/${run.run_id}/export/whole`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}_whole.zip`); a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { fail(err); }
+  }
   async function fetchExport(path) {
     const headers = { 'X-Request-Id': crypto.randomUUID() };
     if (SIGN_IN && typeof window.getToken === 'function') {
@@ -846,6 +855,8 @@
       } catch (err) { if (w) w.close(); fail(err); }
     };
     reviewer.onclick = (e) => { e.preventDefault(); downloadReviewer(); };
+    const whole = $('#p7-whole');
+    if (whole) { whole.href = '#'; whole.onclick = (e) => { e.preventDefault(); downloadWhole(); }; }
     $('#p7-limit').innerHTML = frames && !frames.where_you_stand.meets_reporting_minimum
       ? `<p class="tr-tier">A report taken now is marked interim, because the chance check hasn't run.${tip('p7.limit')}</p>` : '';
   }

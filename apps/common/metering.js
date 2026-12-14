@@ -148,6 +148,19 @@
   }
 
   // ── /v1/account ─────────────────────────────────────────────────────────
+  // Item 7 (OD's brief to D2Dev of 13 Dec 2026, §5): everything of the
+  // person's, as one archive, fetched with their token.
+  async function downloadEverything() {
+    const t = await token();
+    if (!t) throw new Error('signed out');
+    const res = await fetch(`${apiBase()}/v1/account/export`, { headers: { Authorization: `Bearer ${t}` } });
+    if (!res.ok) throw new Error(String(res.status));
+    const m = /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') || '');
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = m ? m[1] : 'everything_of_mine.zip'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
   async function refresh() {
     const t = await token();
     state.signedIn = !!t;
@@ -430,7 +443,11 @@
       <h4>${esc(str('S16.projects'))}</h4><ul>${lines}</ul>
       ${cur ? `<p class="artie-my-use">${esc(fmt(str('S16.my_use'), { my_pct: myPct, project: projectName(cur) }))}</p>` : ''}
       ${cur && topupsOn() ? `<button type="button" class="cr-gate-action" id="artie-account-topup">${esc(str('S7.topup_button'))}</button>` : ''}
+      <p><button type="button" class="cr-gate-action" id="artie-account-export" title="${esc(str('S25.title'))}">${esc(str('S25.button'))}</button>
+        <span id="artie-account-export-said" aria-live="polite"></span></p>
     </section>`;
+    const exp = $('artie-account-export');
+    if (exp) exp.onclick = () => { downloadEverything().catch(() => { const s = $('artie-account-export-said'); if (s) s.textContent = str('S25.failed'); }); };
     if (el.querySelectorAll) el.querySelectorAll('input[name="artie-project"]').forEach(r => { r.onchange = () => chooseProject(r.value); });
     const add = cur && topupsOn() ? $('artie-account-topup') : null;
     if (add) add.onclick = () => openBuy();
