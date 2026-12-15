@@ -37,4 +37,4 @@ def test_every_page_loads_the_new_scripts():
                  "apps/gioianie/gioianie_iterate.html", "apps/sanzognie/index.html"]:
         html = text(page)
         assert "metering.js?v=202612141800" in html and "metering_strings.js?v=202612141800" in html, page
-    assert "trial.js?v=202612141800" in text("apps/corres/index.html")
+    assert "trial.js?v=202612151330" in text("apps/corres/index.html")

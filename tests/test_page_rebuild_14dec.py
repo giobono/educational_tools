@@ -72,7 +72,8 @@ def test_page_7_holds_the_four_buttons_together():
 
 def test_the_warning_names_the_reviewer_folder_as_the_archive_holds_it():
     js = text("apps/corres/trial.js")
-    assert "rf.textContent = `corres_${run.corpus_id}_${run.run_id}_for_your_reviewer`" in js
+    assert "rf.textContent = `corres_${run.run_id}_for_your_reviewer`" in js     # the run id once (OD, 15 Dec)
+    assert "corres_${run.corpus_id}_${run.run_id}" not in js
 
 
 def test_my_log_has_left_the_foot_line_and_add_a_line_stays():
