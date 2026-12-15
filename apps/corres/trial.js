@@ -843,7 +843,7 @@
     try {
       const r = await fetchExport(`/runs/${run.run_id}/export/reviewer`);
       const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}.zip`); a.click();
+      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}_for_your_reviewer.zip`); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) { fail(err); }
   }
@@ -892,7 +892,8 @@
     const whole = $('#p7-whole');
     if (whole) { whole.href = '#'; whole.onclick = (e) => { e.preventDefault(); downloadWhole(); }; }
     const rf = $('#p7-reviewer-folder');
-    if (rf) rf.textContent = `corres_${run.corpus_id}_${run.run_id}_for_your_reviewer`;
+    // The run id once (OD, 15 Dec 13:02), as the server names the folder.
+    if (rf) rf.textContent = `corres_${run.run_id}_for_your_reviewer`;
     const M = window.ArtieMetering || {};
     const all = $('#p7-everything'), del = $('#p7-delete');
     if (all) all.onclick = (e) => { e.preventDefault(); (M.downloadEverything ? M.downloadEverything() : Promise.reject(new Error('no'))).catch(() => { const s = $('#artie-account-delete-said'); if (s) s.textContent = 'The download did not start. Try again.'; }); };
