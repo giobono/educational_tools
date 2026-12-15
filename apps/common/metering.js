@@ -148,6 +148,42 @@
   }
 
   // ── /v1/account ─────────────────────────────────────────────────────────
+  // Item 7 (OD's brief to D2Dev of 13 Dec 2026, §5): everything of the
+  // person's, as one archive, fetched with their token.
+  async function downloadEverything() {
+    const t = await token();
+    if (!t) throw new Error('signed out');
+    const res = await fetch(`${apiBase()}/v1/account/export`, { headers: { Authorization: `Bearer ${t}` } });
+    if (!res.ok) throw new Error(String(res.status));
+    const m = /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') || '');
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = m ? m[1] : 'everything_of_mine.zip'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  // §6 (OD's brief to D2Dev of 13 Dec 2026): delete one's data, after one
+  // confirmation that says what goes and what stays. The account stays.
+  async function deleteMyData() {
+    const said = $('artie-account-delete-said');
+    if (!window.confirm(str('S26.confirm'))) return;
+    const t = await token();
+    if (!t) throw new Error('signed out');
+    const res = await fetch(`${apiBase()}/v1/account/delete-data`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ confirm: true }),
+    });
+    if (res.status === 409) { if (said) said.textContent = str('S26.running'); return; }
+    if (!res.ok) throw new Error(String(res.status));
+    const out = await res.json();
+    if (!out.deleted) { if (said) said.textContent = str('S26.failed'); return; }
+    // The page still holds what it showed before: a run, a session, its
+    // frames. They are gone from the server, so the page starts again, at its
+    // own address with any run or session dropped (found by the OD human half
+    // on stop 2's walk, 14 Dec).
+    window.alert(str('S26.done'));
+    window.location.replace(window.location.pathname);
+  }
+
   async function refresh() {
     const t = await token();
     state.signedIn = !!t;
@@ -396,12 +432,19 @@
     if (!el) return;
     const email = state.account && state.account.person && state.account.person.email;
     if (!state.signedIn || !email) { el.innerHTML = ''; return; }
+    // Item 7 and §6 (OD's brief to D2Dev of 13 Dec 2026): the slim bar, on
+    // CorRes and the home page, has no account panel, so it offers the two
+    // account acts itself. Found by the OD human half on stop 2's walk.
     el.innerHTML = `<div class="artie-banner artie-bar" role="status">
       <span class="artie-technical">${esc(email)}</span>
       <span class="artie-banner-controls">
+        ${state.actsOnPage ? '' : `<button type="button" id="artie-bar-export" title="${esc(str('S25.title'))}">${esc(str('S25.button'))}</button>
+        <button type="button" id="artie-bar-delete">${esc(str('S26.button'))}</button>`}
         <button type="button" id="artie-bar-signout">${esc(str('S16.signout'))}</button>
-      </span></div>`;
+      </span><span id="artie-account-delete-said" aria-live="polite"></span></div>`;
     $('artie-bar-signout').onclick = () => window.signOut();
+    if (!state.actsOnPage) $('artie-bar-export').onclick = () => { downloadEverything().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S25.failed'); }); };
+    if (!state.actsOnPage) $('artie-bar-delete').onclick = () => { deleteMyData().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S26.failed'); }); };
   }
 
   // S16. No ceiling or pool figure, and no provider tokens (CD seat file
@@ -430,7 +473,15 @@
       <h4>${esc(str('S16.projects'))}</h4><ul>${lines}</ul>
       ${cur ? `<p class="artie-my-use">${esc(fmt(str('S16.my_use'), { my_pct: myPct, project: projectName(cur) }))}</p>` : ''}
       ${cur && topupsOn() ? `<button type="button" class="cr-gate-action" id="artie-account-topup">${esc(str('S7.topup_button'))}</button>` : ''}
+      <p><button type="button" class="cr-gate-action" id="artie-account-export" title="${esc(str('S25.title'))}">${esc(str('S25.button'))}</button>
+        <span id="artie-account-export-said" aria-live="polite"></span></p>
+      <p><button type="button" class="cr-gate-action" id="artie-account-delete">${esc(str('S26.button'))}</button>
+        <span id="artie-account-delete-said" aria-live="polite"></span></p>
     </section>`;
+    const del = $('artie-account-delete');
+    if (del) del.onclick = () => { deleteMyData().catch(() => { const s = $('artie-account-delete-said'); if (s) s.textContent = str('S26.failed'); }); };
+    const exp = $('artie-account-export');
+    if (exp) exp.onclick = () => { downloadEverything().catch(() => { const s = $('artie-account-export-said'); if (s) s.textContent = str('S25.failed'); }); };
     if (el.querySelectorAll) el.querySelectorAll('input[name="artie-project"]').forEach(r => { r.onchange = () => chooseProject(r.value); });
     const add = cur && topupsOn() ? $('artie-account-topup') : null;
     if (add) add.onclick = () => openBuy();
@@ -671,6 +722,10 @@
     state.product = (opts && opts.product) || state.appId;
     state.banner = !(opts && opts.banner === false);
     state.accountBar = !state.banner && !!(opts && opts.accountBar);
+    // A page that offers the two account acts itself (CorRes, on page 7) says
+    // so, and its slim bar does not repeat them (the page rebuild brief, §2:
+    // no page shows the same button twice).
+    state.actsOnPage = !!(opts && opts.accountActsOnPage);
     state.signInPanel = !(opts && opts.signInPanel === false);
     mount();
     window.addEventListener('artie:signed-in', () => { refresh().catch(() => {}); });
@@ -679,5 +734,5 @@
   }
 
   window.ArtieMetering = { init, token, projectId, chooseProject, observeResponse, requireTerms, handled, refresh,
-                           openBuy, buy, conceptNotice, setPartial };
+                           openBuy, buy, conceptNotice, setPartial, downloadEverything, deleteMyData };
 })();

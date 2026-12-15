@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=JetBrains+Mono:wght@400;500&amp;family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="/ebono_brand.css" rel="stylesheet"/>
 <link href="/edu_common.css" rel="stylesheet"/>
-<link href="trial.css?v=202612041330" rel="stylesheet"/>
+<link href="trial.css?v=202612141800" rel="stylesheet"/>
 <!-- The app flag and this app's config (apiBase, requireSignIn), as every app loads them. -->
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
@@ -29,12 +29,12 @@
      sign-in and the Terms, with no banner and no stop. This is the one CR3
      page that signs people in. -->
 <script src="/apps/common/config.php"></script>
-<script src="/apps/common/metering_strings.js?v=202612091200"></script>
+<script src="/apps/common/metering_strings.js?v=202612141800"></script>
 <script src="/apps/common/signin.js?v=202612101030"></script>
-<script src="/apps/common/metering.js?v=202612080930"></script>
-<script src="/apps/common/user_log.js?v=202612101600"></script>
+<script src="/apps/common/metering.js?v=202612141800"></script>
+<script src="/apps/common/user_log.js?v=202612141800"></script>
 <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
-<script src="glossary.js?v=202612032100"></script>
+<script src="glossary.js?v=202612141800"></script>
 </head>
 <body>
 <header class="tr-head">
@@ -203,11 +203,23 @@
 <!-- Page 7 -->
 <section class="tr-page" id="p7" data-title="Export">
   <h2>Export</h2>
+  <!-- OD's brief of 14 Dec 2026, the page rebuild, §2 (AD's handoff of 14 Dec §2):
+       four buttons together. "For your reviewer" is a folder inside "Your whole
+       analysis"; "My log" is inside both downloads. PLACEHOLDER WORDING, pending CD,
+       on every new string here. -->
   <div class="tr-two">
+    <div class="tr-basket" data-placeholder="cd"><h3>Your whole analysis</h3><p>Everything about this analysis, in one archive: its record, every step's results, the file you gave it, its frames, both reports, and your log of this work.</p>
+      <p class="tr-small tr-warn">This holds your own notes and log. To share with a reviewer, export the <b id="p7-reviewer-folder">reviewer's</b> folder in this zip file.</p>
+      <a class="tr-btn tr-primary" id="p7-whole">Download</a></div>
     <div class="tr-basket"><h3>For your article</h3><p data-tip-id="p7.article.text">Where you stand: what was found, how firm each frame is, sentences you can use, and what each remaining checklist item would add. Then a plain account of the three records.</p>
       <a class="tr-btn tr-primary" id="p7-article" target="_blank">Open</a></div>
-    <div class="tr-basket"><h3>For your reviewer</h3><p data-tip-id="p7.reviewer.text">The full report in the method's order, the figures, and the three records (what you decided, what was run, every setting and seed) as JSON, so a reviewer can retrace the analysis.</p>
-      <a class="tr-btn tr-primary" id="p7-reviewer">Download</a></div>
+  </div>
+  <div class="tr-two">
+    <div class="tr-basket" data-placeholder="cd"><h3>Everything of yours</h3><p>Every analysis and file of yours, your log, and your account's history.</p>
+      <a class="tr-btn" id="p7-everything" href="#">Download everything of mine</a></div>
+    <div class="tr-basket" data-placeholder="cd"><h3>Delete your data</h3>
+      <p class="tr-small tr-warn">Download everything of yours before you delete it. Deleting cannot be undone.</p>
+      <a class="tr-btn" id="p7-delete" href="#">Delete my data</a> <span id="artie-account-delete-said" aria-live="polite"></span></div>
   </div>
   <div id="p7-limit"></div>
   <div class="tr-notes" data-page="page 7"></div>
@@ -223,14 +235,14 @@
 </footer>
 <div class="tr-toast" id="tr-toast" hidden></div>
 <div class="tr-pop" id="tr-pop" role="tooltip" hidden></div>
-<script src="trial.js?v=202612091930"></script>
+<script src="trial.js?v=202612151330"></script>
 <script>
   // requireSignIn false in this app's config runs the page with no sign-in
   // (the switch, §3). Otherwise the shared panel shows S1 when signed out and
   // the Terms when they are owed; there is no allowance here, so no banner.
   document.addEventListener('DOMContentLoaded', () => {
     const c = window.CORRES_CONFIG || {};
-    if (c.requireSignIn !== false && window.ArtieMetering) window.ArtieMetering.init({ appId: 'corres', banner: false, accountBar: true });
+    if (c.requireSignIn !== false && window.ArtieMetering) window.ArtieMetering.init({ appId: 'corres', banner: false, accountBar: true, accountActsOnPage: true });
   });
 </script>
 </body>
