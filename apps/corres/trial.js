@@ -16,6 +16,9 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PAGES = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
   let run = null;          // the run's public state
+  // A note added on this page carries its run as the piece of work (OD's brief
+  // to D2Dev of 13 Dec 2026, §3 outcome 4).
+  if (window.ArtieUserLog) window.ArtieUserLog.workOf = () => (run && run.run_id) || null;
   let frames = null;       // the frames view
   let started = null;      // when this run began, for the clock
   let reached = 1;         // the furthest page reached
@@ -177,9 +180,13 @@
   // control can be reached, so nothing starts a computation from page 6.
   // AD may keep, vary or reinstate the skip after the test: to reinstate it,
   // SKIPPED = new Set(['p6']) and NEXT.p5 = 'p7'.
-  const SKIPPED = new Set();
+  // OD's brief of 14 Dec 2026, the page rebuild, §6: page 6 is taken out of the
+  // flow, as above (the human half, 14 Dec 17:19: "whatever its purpose was it
+  // has outlived it"). Its offer of the checks moved to page 5. An address
+  // naming step=p6 opens page 5.
+  const SKIPPED = new Set(['p6']);
   const P6_READ_ONLY = true;
-  const NEXT = { p1: 'p2', p2: 'p3', p3: 'p4', p4: 'p5', p5: 'p6', p6: 'p7', p7: null };
+  const NEXT = { p1: 'p2', p2: 'p3', p3: 'p4', p4: 'p5', p5: 'p7', p6: 'p7', p7: null };
   // What the next page needs before Next will take you there: a checked file
   // for page 3, a confirmed run for page 4, frames for pages 5 to 7.
   // AD's note of 23 Nov 2026 §2: a researcher's own file, as against a sample
@@ -257,21 +264,33 @@
   setInterval(() => { if (started) $('#tr-clock').textContent = 'This run: ' + fmtS((Date.now() - started) / 1000); }, 1000);
   $$('[data-go]').forEach((b) => { b.onclick = () => show(b.dataset.go); });
 
-  // --- notes, on every page ------------------------------------------------------
+  // --- feedback to the people building the tool, on every page --------------------
+  // OD's brief of 14 Dec 2026, the page rebuild, §4 (AD's handoff of 14 Dec §4):
+  // the box is no longer a note kept with the run. It goes to the feedback
+  // log, outside the person's folder, in no download, and is taken with their
+  // data. Notes already kept in a run stay there. PLACEHOLDER WORDING, pending CD.
   function renderNotes() {
     $$('.tr-notes').forEach((box) => {
-      const page = box.dataset.page;
-      const mine = ((run && run.notes) || []).filter((n) => n.page === page);
-      box.innerHTML = `<label class="tr-small" style="display:block">Your notes on this page${run ? '' : ' (start a run to save them)'}</label>
-        <textarea placeholder="What you noticed, how long it felt, what you would have wanted here"></textarea>
-        <br><button class="tr-btn">Save note</button>
-        <div class="saved">${mine.map((n) => `${esc(localTime(n.at))}: ${esc(n.text)}`).join('<br>')}</div>`;
+      const page = (box.closest('.tr-page') && box.closest('.tr-page').dataset.title) || box.dataset.page;
+      box.classList.add('tr-feedback');
+      box.innerHTML = `<label class="tr-small" style="display:block" data-placeholder="cd">Feedback to the people building ArtieEd: what worked, what didn't, what you wanted here. It goes to us, not into your analysis.</label>
+        <textarea placeholder="Tell us about this page"></textarea>
+        <br><button class="tr-btn">Send to the developers</button> <span class="saved" aria-live="polite"></span>`;
       $('button', box).onclick = async () => {
-        const text = $('textarea', box).value; if (!text.trim() || !run) return;
-        await call('POST', `/runs/${run.run_id}/notes`, { page, text });
-        run = await call('GET', `/runs/${run.run_id}`); renderNotes(); toast('Note saved with the run.');
+        const text = $('textarea', box).value; if (!text.trim()) return;
+        try {
+          await sendFeedback({ app: 'corres', page, text, run: run ? run.run_id : null });
+          $('textarea', box).value = ''; $('.saved', box).textContent = 'Sent. Thank you.';
+        } catch (err) { $('.saved', box).textContent = 'Not sent. Try again.'; }
       };
     });
+  }
+  async function sendFeedback(body) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (typeof window.getToken === 'function') { const t = await window.getToken(); if (t) headers.Authorization = `Bearer ${t}`; }
+    const base = (window.CORRES_CONFIG && window.CORRES_CONFIG.apiBase) || '';
+    const r = await fetch(`${base}/v1/account/feedback`, { method: 'POST', headers, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(String(r.status));
   }
 
   // --- page 1 ---------------------------------------------------------------------
@@ -551,19 +570,29 @@
     return range ? `${nf}. CorRes tried ${range} groups; ${f.k} held up best.`
       : `${nf}, with ${cnt(f.k, 'group')} the number that held up best of those tried.`;
   }
+  // OD's brief of 14 Dec 2026, the page rebuild, §1 (AD's handoff of 14 Dec §1):
+  // "descriptive" and "confirmatory" are never printed for a frame; their
+  // meanings are in the hover. PLACEHOLDER WORDING, pending CD.
+  const CAN_SAY = 'This frame describes your documents. It has not yet been tested against a question you set.';
+  const CAN_SAY_ALL = 'These frames describe your documents. They have not yet been tested against a question you set.';
   function renderFrames() {
     const f = frames;
     // Trial brief v1.2 §2.1 (F5): the frames' own tiers, listed when they differ.
     const tiers = f.frames.map((fr) => fr.tier);
     $('#p5-tier').innerHTML = (!tiers.length || tiers.every((t) => t === 'descriptive'))
       ? (isUpload()
-        ? 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The checks that test them take time to run. ' + (byMail()
+        ? CAN_SAY_ALL + tip('p5.can_say') + ' The checks that test them take time to run. ' + (byMail()
           ? `If you'd like them, write to ${checksMail()}, quoting this run: ${runName()}, and we'll run them and email you the results.`
           : 'If you\'d like them, ask, and we\'ll run them and email you the results.')
-        : 'These frames are <b>descriptive</b> so far: true of this corpus, not yet tested against chance. The chance check is the first item on the Firm up page.' + tip('p5.tier.descriptive'))
+        : CAN_SAY_ALL + tip('p5.can_say'))
       : tiers.every((t) => t === tiers[0])
         ? `How firm these frames are: <b>${esc(tiers[0])}</b>.` + tip('p5.tier.other')
         : `How firm these frames are: ${f.frames.map((fr) => `${esc(fr.name)} <b>${esc(fr.tier)}</b>`).join(', ')}.` + tip('p5.tier.other');
+    // Once, as a next step, only where the researcher said yes to firming up for
+    // publication (AD's handoff of 14 Dec §1; OD's brief of 14 Dec, the page
+    // rebuild, §1.2). PLACEHOLDER WORDING, pending CD.
+    if (run && run.framing && run.framing.publish) $('#p5-tier').innerHTML += `<p class="tr-next" data-placeholder="cd">You said you want to firm these up for publication. <a href="#" id="p5-reviewer-wants">Here is what your reviewer will want to know.</a></p>`;
+    const rw = $('#p5-reviewer-wants'); if (rw) rw.onclick = (e) => { e.preventDefault(); show('p7'); };
     // B.6's caution, once the second grouping has run (AD response of 12 Nov §1.1).
     // AD note of 16 Nov §2.3: the figure is in the reviewer's report.
     if (f.b6_caution) $('#p5-tier').innerHTML += `<br><span class="tr-small">The two grouping methods agree only weakly, so where a concept sits depends partly on how the grouping is done.</span>${tip('p6.review.grouping.ari')}`;
@@ -575,7 +604,8 @@
     const letterOf = Object.fromEntries(f.frames.map((fr) => fr.id).sort().map((id, i) => [id, `Frame ${'ABCDEFGHIJKLMNOP'[i]}`]));
     $('#p5-table').innerHTML = f.frames.map((fr) => `<div class="tr-frame">
       <h3 class="tr-frame-head">${esc(letterOf[fr.id])} (${esc(fr.id)})</h3>
-      <input class="tr-name" data-frame="${esc(fr.id)}" value="${esc(fr.name)}" aria-label="Your name for ${esc(letterOf[fr.id])}"/> <span class="tr-small">${esc(fr.tier_statement || fr.tier)}</span>${tip('p5.frame.tier')}
+      <input class="tr-name" data-frame="${esc(fr.id)}" value="${esc(fr.name)}" aria-label="Your name for ${esc(letterOf[fr.id])}"/> ${fr.tier === 'descriptive' ? '' : `<span class="tr-small">How firm it is: ${esc(fr.tier)}</span>${tip('p5.frame.tier')}`}
+      <div class="k">What you can say</div><div data-placeholder="cd">${esc(CAN_SAY)}${tip('p5.can_say')}</div>
       ${fr.relabelled ? `<div class="tr-small">This isn't a frame within any one kind of document: it appears only when the kinds are pooled (${esc(fr.relabelled)}). It marks a difference between them.${tip('p5.frame.relabelled')}</div>` : ''}
       <div class="k">Sets this frame apart${tip('p5.frame.distinguishing')}</div><div>${fr.distinguishing_note ? `<span class="tr-small">${esc(fr.distinguishing_note)}</span>` : concepts(fr.distinguishing)}</div>
       <div class="k">Drawn towards another frame${tip('p5.frame.bridging')}</div><div>${concepts(fr.bridging_candidates, true)}</div>
@@ -584,7 +614,7 @@
       ${fr.outside_support.length ? `<div class="k">Too rare or too common to say anything${tip('p5.frame.outside')}</div><div>${concepts(fr.outside_support)}</div>` : ''}
       <div class="k">Who voices this frame${tip('p5.frame.shares')}</div>${fr.shares_by_population.some((s) => s.share != null) ? `<ul>${fr.shares_by_population.filter((s) => s.share != null).map((s) => `<li>${esc(s.population)} (${esc(s.detail)}; ${cnt(s.documents, 'document')}, about ${s.mean_concepts_per_document.toFixed(1)} concepts each): ${s.share.toFixed(2)}</li>`).join('')}</ul>` : '<div class="tr-small">no category details, so who voices it isn’t shown</div>'}
     </div>`).join('') + (f.unplaced.length ? `<div class="tr-frame"><div class="k">In no frame${tip('p5.unplaced')}</div><div>${concepts(f.unplaced)}</div></div>` : '')
-      + (f.number_of_frames === 0 ? `<p>No group held up well enough to be called a frame, so everything here is descriptive: a picture of this corpus, not a finding about frames.${tip('p5.no_frame')}</p>` : '');
+      + (f.number_of_frames === 0 ? `<p>No group held up well enough to be called a frame, so everything here describes your documents: a picture of this corpus, not a finding about frames.${tip('p5.no_frame')}</p>` : '');
     $$('input.tr-name').forEach((inp) => { inp.onchange = async () => { await call('POST', `/runs/${run.run_id}/frames/${inp.dataset.frame}/name`, { name: inp.value }); refreshFrames(); }; });
     if (f.consensus) heat($('#sd-canvas'), f.consensus.concepts, f.consensus.values, false);
     const nf = `${cnt(f.number_of_frames, 'frame')} among ${cnt(+f.number_of_groups, 'group')}`;
@@ -665,9 +695,14 @@
   }
   async function renderAskP5() {
     const box = $('#p5-ask'); if (!box) return;
-    if (!isUpload() || (byMail() && !asked())) { box.hidden = true; box.innerHTML = ''; return; }
+    if (!isUpload()) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     if (asked()) { askedSentence(box, await signedInEmail()); return; }
+    // Page 6's offer, here since page 6 left the flow (the page rebuild brief, §6).
+    if (byMail()) {
+      box.innerHTML = `<p>The checks test your frames against chance, under other settings and with a second grouping method. Write to ${checksMail()}, quoting this run: ${runName()}, and we'll run them for you and email you the results, with the records your reviewer will want.</p>`;
+      return;
+    }
     box.innerHTML = '';
     askButton(box, 'p5-ask-btn');
   }
@@ -808,7 +843,16 @@
     try {
       const r = await fetchExport(`/runs/${run.run_id}/export/reviewer`);
       const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}.zip`); a.click();
+      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}_for_your_reviewer.zip`); a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { fail(err); }
+  }
+  // Item 7 (OD's brief to D2Dev of 13 Dec 2026, §5): the whole piece of work.
+  async function downloadWhole() {
+    try {
+      const r = await fetchExport(`/runs/${run.run_id}/export/whole`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}_whole.zip`); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) { fail(err); }
   }
@@ -829,8 +873,8 @@
   const exportName = (r, fallback) => { const m = /filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition') || ''); return m ? m[1] : fallback; };
   function renderExport() {
     if (!run) return;
-    const article = $('#p7-article'), reviewer = $('#p7-reviewer');
-    article.href = '#'; reviewer.href = '#';
+    const article = $('#p7-article');
+    article.href = '#';
     article.onclick = async (e) => {
       e.preventDefault();
       // The window opens on the click itself, so a popup blocker allows it; the
@@ -842,7 +886,18 @@
         if (w) w.location = url; else window.location = url;
       } catch (err) { if (w) w.close(); fail(err); }
     };
-    reviewer.onclick = (e) => { e.preventDefault(); downloadReviewer(); };
+    // OD's brief of 14 Dec 2026, the page rebuild, §2: four buttons together.
+    // "For your reviewer" is a folder inside the whole analysis, named as its
+    // own download was; the warning names it.
+    const whole = $('#p7-whole');
+    if (whole) { whole.href = '#'; whole.onclick = (e) => { e.preventDefault(); downloadWhole(); }; }
+    const rf = $('#p7-reviewer-folder');
+    // The run id once (OD, 15 Dec 13:02), as the server names the folder.
+    if (rf) rf.textContent = `corres_${run.run_id}_for_your_reviewer`;
+    const M = window.ArtieMetering || {};
+    const all = $('#p7-everything'), del = $('#p7-delete');
+    if (all) all.onclick = (e) => { e.preventDefault(); (M.downloadEverything ? M.downloadEverything() : Promise.reject(new Error('no'))).catch(() => { const s = $('#artie-account-delete-said'); if (s) s.textContent = 'The download did not start. Try again.'; }); };
+    if (del) del.onclick = (e) => { e.preventDefault(); if (M.deleteMyData) M.deleteMyData().catch(() => {}); };
     $('#p7-limit').innerHTML = frames && !frames.where_you_stand.meets_reporting_minimum
       ? `<p class="tr-tier">A report taken now is marked interim, because the chance check hasn't run.${tip('p7.limit')}</p>` : '';
   }

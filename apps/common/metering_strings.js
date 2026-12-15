@@ -159,6 +159,26 @@ window.ARTIE_STRINGS = {
     note_failed: 'That line was not added. Try again.',
   },
 
+  // S25 — taking everything away (OD's brief to D2Dev of 13 Dec 2026, §5,
+  // item 7). **PLACEHOLDER WORDING, pending CD.** Listed in D2Dev's return.
+  S25: {
+    button: 'Download everything of mine',
+    title:  'One archive of everything ArtieEd keeps of your work, with your account history. It opens without ArtieEd.',
+    failed: 'The download did not start. Try again.',
+  },
+
+  // S26 — deleting one's data (OD's brief to D2Dev of 13 Dec 2026, §6 outcome
+  // 1). **PLACEHOLDER WORDING, pending CD.** Listed in D2Dev's return.
+  S26: {
+    button:  'Delete my data',
+    // The retention statement, AD's interim wording with OD's two additions
+    // (the page rebuild brief, §3). PLACEHOLDER WORDING, pending CD.
+    confirm: 'Delete your data from ArtieEd?\n\nDeleting your data protects your privacy. It removes your research from Ebono\'s systems: your uploads, analyses, log and any feedback you sent us from the page. After deletion, neither Ebono nor any language model we use can reach it through our tools.\n\nTwo exceptions. Backups taken before maintenance keep a copy for up to 30 days. Text you sent to a language model while using our other tools is held by that model\'s provider under its own terms.\n\nYour account, sign-in, purchases and charges are kept. They name no analysis.\n\nDownload everything of yours before you delete it. Deleting cannot be undone.',
+    done:    'Your data has been deleted. Your account is as it was.',
+    running: 'An analysis of yours is still running. Delete your data when it has finished.',
+    failed:  'Your data was not completely deleted. Try again.',
+  },
+
   // Text CD has not written. Marked so a reader sees it is not copy.
   UNFILLED: {
     // The banner when allowanceDisplay is 'ebonis' (phase 3 brief §2). CD's

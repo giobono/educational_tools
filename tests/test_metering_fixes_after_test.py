@@ -137,7 +137,8 @@ def test_the_home_page_and_corres_carry_the_bar():
     assert "accountBar: true, signInPanel: false" in home
     assert "/apps/common/signin.js" in home and "/apps/common/metering.js" in home
     corres = (ROOT / "apps/corres/index.html").read_text(encoding="utf-8")
-    assert "window.ArtieMetering.init({ appId: 'corres', banner: false, accountBar: true })" in corres
+    # 14 Dec (the page rebuild brief, §2): CorRes offers the account acts on page 7, not in its bar.
+    assert "window.ArtieMetering.init({ appId: 'corres', banner: false, accountBar: true, accountActsOnPage: true })" in corres
 
 
 # -- §3: the panel lists only this app's projects ---------------------------

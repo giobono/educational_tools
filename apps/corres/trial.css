@@ -152,3 +152,9 @@ table.tr-k td, table.tr-k th { border: 1px solid var(--rule, #ddd); padding: .15
 .tr-stop .tr-stop-report { margin-top: .4rem; }
 /* AD's Addendum 5, §1: the run's name selects whole, as plain text. */
 .tr-runname { user-select: all; -webkit-user-select: all; font-weight: 600; }
+
+/* The page rebuild brief of 14 Dec 2026, §4: feedback to the developers, set
+   apart from the page's own content. */
+.tr-feedback { margin-top: 2rem; padding: .75rem 1rem; border: 1px dashed #9aa4ad; border-radius: 6px;
+  background: #f4f6f8; }
+.tr-warn { color: #8a4b00; }

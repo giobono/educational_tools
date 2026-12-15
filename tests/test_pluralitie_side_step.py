@@ -221,11 +221,12 @@ def _trial():
     return (CORRES / "trial.js").read_text(encoding="utf-8")
 
 
-def test_page_6_is_open_again_and_follows_your_frames():
-    # §2 (AD, for testing): the skip of 24 Nov is lifted.
+def test_page_6_is_out_of_the_flow_again():
+    # Lifted on 27 Nov for testing; taken out again on 14 Dec (OD's brief of 14 Dec,
+    # the page rebuild, §6: "whatever its purpose was it has outlived it").
     js = _trial()
-    assert "const SKIPPED = new Set();" in js
-    assert "p5: 'p6', p6: 'p7'" in js
+    assert "const SKIPPED = new Set(['p6']);" in js
+    assert "p5: 'p7', p6: 'p7'" in js
     assert "const P6_READ_ONLY = true;" in js
 
 
