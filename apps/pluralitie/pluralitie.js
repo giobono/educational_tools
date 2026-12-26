@@ -436,7 +436,7 @@
       if (!front) front = await (await fetch('version.php', { cache: 'no-store' })).json();
     } catch (e) { /* shown as unknown below */ }
     const called = session && session.model;
-    $('pl-runs-on').textContent = `Runs on artie ${(about && about.artie_commit) || 'unknown'} · educational_tools ${(front && front.commit) || 'unknown'} · model ${called || (about && about.model) || 'unknown'}${called ? ' (called in this session)' : ' (none called yet)'}`;
+    $('pl-runs-on').textContent = `Runs on platform ${(about && (about.platform_commit || about.artie_commit)) || 'unknown'} · educational_tools ${(front && front.commit) || 'unknown'} · model ${called || (about && about.model) || 'unknown'}${called ? ' (called in this session)' : ' (none called yet)'}`;
   }
 
   document.addEventListener('DOMContentLoaded', () => {

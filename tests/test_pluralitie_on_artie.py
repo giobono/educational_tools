@@ -148,7 +148,7 @@ def test_arriving_from_corres_with_a_run_opens_it_at_once_and_no_model_is_called
     assert "same-sex_marriage1.0-881" in t and "In no frame: Other." in t
     assert "Capacity &lt;b&gt;" in r["evidence"]                  # what the server sent is escaped
     assert r["calls"] == [] and r["framesShown"] == "none"
-    assert "artie abc123def456" in r["runsOn"] and "educational_tools feedfacecafe" in r["runsOn"]
+    assert "platform abc123def456" in r["runsOn"] and "educational_tools feedfacecafe" in r["runsOn"]
     assert "model model-x (none called yet)" in r["runsOn"]
 
 

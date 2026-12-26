@@ -114,12 +114,16 @@
     return (typeof window.getToken === 'function') ? await window.getToken() : null;
   }
   // Only the projects this app's calls may be charged to: the app's own, or a
-  // platform-wide (`artie`) one (OD brief to DnDev of 25 Nov 2026, §3). On
-  // 25 Nov sanzognie's calls were charged to a gioianie project chosen here.
-  const PLATFORM_PRODUCT = 'artie';
+  // platform-wide one (OD brief to DnDev of 25 Nov 2026, §3). On 25 Nov
+  // sanzognie's calls were charged to a gioianie project chosen here. The
+  // platform's product is `academic` from 26 Dec 2026, and was `artie`; both
+  // are read, so a project counts the same before and after its row moves
+  // (OD's brief to D2Dev of 26 Dec, descriptive names in what a person keeps,
+  // §2 row 4 and §3.1).
+  const PLATFORM_PRODUCTS = ['academic', 'artie'];
   function projects() {
     const all = (state.account && state.account.projects) || [];
-    return state.product ? all.filter(p => p.product === state.product || p.product === PLATFORM_PRODUCT) : all;
+    return state.product ? all.filter(p => p.product === state.product || PLATFORM_PRODUCTS.includes(p.product)) : all;
   }
   function currentProject() {
     const ps = projects();

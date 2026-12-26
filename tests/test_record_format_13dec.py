@@ -32,7 +32,7 @@ def test_corres_and_pluralitie_name_their_piece_of_work():
 def test_pluralitie_loads_the_log_before_its_own_script():
     html = (ROOT / "apps/pluralitie/index.html").read_text(encoding="utf-8")
     log = html.index('/apps/common/user_log.js?v=202612141800"')
-    assert log < html.index("pluralitie.js?v=202612131400")
+    assert log < html.index("pluralitie.js?v=202612261830")
     assert log > html.index("/apps/common/signin.js")
 
 
