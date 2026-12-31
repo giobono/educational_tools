@@ -49,7 +49,8 @@ def test_the_page_proposes_no_block_column():
 
 def test_more_than_one_block_column_is_said_before_the_run():
     js = trial()
-    assert "x.value === 'block'" in js and "BLOCK_ONE" in js
+    assert "x.value === 'block'" in js
+    assert "columns are marked as the submission column. Choose one." in js
 
 
 # ── 2 blocks shown once declared ───────────────────────────────────────────
@@ -104,6 +105,17 @@ def test_the_standing_never_blocks_the_button():
     # The page sends whatever is answered; only the server refuses.
     js = trial()
     assert not re.search(r"p3-go'\)\.disabled\s*=\s*!", js)
+
+
+def test_the_words_are_ads():
+    # AD's note of 31 Dec 2026 (#156): row 27, and "submission" on screen.
+    js = trial()
+    for words in ("'Your own'", "'Another academic’s'", "'Licensed from a rights holder'", "'Agreed in writing'",
+                  "the submission column"):
+        assert words in js, words
+    words = js[js.index("const NO_DEFAULT"):js.index("function renderBeforeTheRun")]
+    said = re.findall(r"'([^'\n]*)'|`([^`\n]*)`", words)
+    assert said and not [w for pair in said for w in pair if re.search(r"\bblocks?\b", w)]
 
 
 # ── 5 pluralitie ───────────────────────────────────────────────────────────

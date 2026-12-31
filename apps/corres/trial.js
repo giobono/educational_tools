@@ -414,7 +414,7 @@
     const lines = [];
     if (n < min.concepts) lines.push(`CorRes needs at least ${word(min.concepts)} concept columns to find frames; your file has ${n}. With fewer, the analysis stops at its first step, before any view or frames are drawn.`);
     const blocks = sel.filter((x) => x.value === 'block').length;
-    if (blocks > 1) lines.push(`${BLOCK_ONE} ${blocks} are marked now.`);
+    if (blocks > 1) lines.push(blockMany(blocks));
     if (docs < min.documents) lines.push(`CorRes needs at least ${min.documents} documents for a full analysis; your file has ${docs}. With fewer, the analysis stops after its first checks, before any view or frames are drawn.`);
     return lines;
   }
@@ -463,19 +463,22 @@
   }
   // --- the questions before a run (the merge build, step 1) ------------------------
   // D2Dev's brief to D1Dev of 31 Dec 2026, §2 items 1, 3, 4 and 6, carrying
-  // OD's brief of that day, §1B. Every string here is provisional: AD sights
-  // it before the merge into develop (Charter §2.3).
+  // OD's brief of that day, §1B. The words are AD's rulings in AD's note of
+  // 31 Dec 2026 (#156), rows 26 to 33; on screen "block" is "submission".
   // Blanks and scale are not answered for the researcher: the server refuses
   // a run while either is unanswered (§1B item 5), so the page selects none.
   const NO_DEFAULT = ['blanks', 'scale'];
   const ROLE_BLOCK = 'submission (which submission this row belongs to)';
   const BLOCK_HELP = 'If several rows come from one submission, mark the column that says which submission each row belongs to. At most one column. With none, each row is its own submission.';
-  const BLOCK_ONE = 'Only one column can say which submission a row belongs to.';
+  // AD's note of 31 Dec 2026 (#156), row 33.
+  const blockMany = (n) => `${n} columns are marked as the submission column. Choose one.`;
   const STANDING_ASK = 'Where did this data come from?';
-  const STANDING_KINDS = [['own', 'My own data'], ['another_academic', 'Another academic’s data'], ['licensed', 'Licensed from a rights holder']];
+  // AD's note of 31 Dec 2026 (#156), row 27: the three kinds, and "agreed"
+  // written as "agreed in writing".
+  const STANDING_KINDS = [['own', 'Your own'], ['another_academic', 'Another academic’s'], ['licensed', 'Licensed from a rights holder']];
   const LICENCE_ASK = 'Which licence?';
   const CONTACT_ASK = 'Have you contacted the rights holder?';
-  const CONTACT_STATES = [['not_contacted', 'Not contacted'], ['contacted', 'Contacted'], ['agreed', 'They have agreed']];
+  const CONTACT_STATES = [['not_contacted', 'Not contacted'], ['contacted', 'Contacted'], ['agreed', 'Agreed in writing']];
   const STANDING_NOTE = 'Any answer lets the run start. It is kept with the run and travels with every download.';
   const HYP_ASK = 'Hypotheses (optional)';
   const HYP_HELP = 'Name the concepts or groups whose relationship you expect, one per line.';
@@ -526,7 +529,7 @@
     const flags = [];
     if (b.largest > 1) flags.push(`the largest has ${cnt(b.largest, 'row')}`);
     if (b.single_row_blocks) flags.push(`${cnt(b.single_row_blocks, 'submission')} ${b.single_row_blocks === 1 ? 'has' : 'have'} a single row`);
-    box.innerHTML = `<div class="tr-card"><b>Submissions</b>: the column ${esc(b.column)} groups ${cnt(b.rows, 'row')} into ${cnt(b.blocks, 'submission')}, about ${per} rows each.`
+    box.innerHTML = `<div class="tr-card"><b>Submissions</b>: the submission column ${esc(b.column)} groups ${cnt(b.rows, 'row')} into ${cnt(b.blocks, 'submission')}, about ${per} rows each.`
       + (flags.length ? ` <span class="tr-small">Check the sizes: ${flags.join('; ')}.</span>` : '') + '</div>';
   }
   $('#p3-go').onclick = async () => {
