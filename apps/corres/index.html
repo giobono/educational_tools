@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=JetBrains+Mono:wght@400;500&amp;family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="/ebono_brand.css" rel="stylesheet"/>
 <link href="/edu_common.css" rel="stylesheet"/>
-<link href="trial.css?v=202612311700" rel="stylesheet"/>
+<link href="trial.css?v=202612311905" rel="stylesheet"/>
 <!-- The app flag and this app's config (apiBase, appActive), as every app loads them. -->
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
@@ -126,6 +126,9 @@
   <div id="p3-marks"></div>
   <div id="p3-questions"></div>
   <div id="p3-roles"></div>
+  <!-- The merge build, step 1 (D2Dev's brief to D1Dev of 31 Dec 2026, §2 items 3 and 4): the data standing and the hypotheses, drawn by trial.js. -->
+  <div id="p3-standing"></div>
+  <div id="p3-hypotheses"></div>
   <div class="tr-framing">
     <h3>Two questions before we start</h3>
     <fieldset><legend><span id="fq1"></span><span data-tip-id="p3.fq1"></span></legend>
@@ -160,6 +163,7 @@
       <p>Each square shows <b>residual co-occurrence</b>: how much more, or less, often two concepts appear in the same document than their frequencies alone would predict. <b>Red</b> means together more than expected, <b>blue</b> less than expected, and <b>white</b> about as expected. The deeper the colour, the bigger the difference.</p>
     </aside>
   </div>
+  <div id="p4-blocks"></div>
   <div id="p4-defaults"></div>
   <ol class="tr-runlines" id="p4-lines"></ol>
   <div class="tr-steptime" id="p4-time"></div>
@@ -243,7 +247,7 @@
 </footer>
 <div class="tr-toast" id="tr-toast" hidden></div>
 <div class="tr-pop" id="tr-pop" role="tooltip" hidden></div>
-<script src="trial.js?v=202612311700"></script>
+<script src="trial.js?v=202612311905"></script>
 <script>
   // CorRes always signs in, as the other tools do (OD's brief amendment 2 of
   // 31 Dec 2026, §0.2): requireSignIn in a host's config is not read. The

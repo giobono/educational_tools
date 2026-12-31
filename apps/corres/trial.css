@@ -161,3 +161,7 @@ table.tr-k td, table.tr-k th { border: 1px solid var(--rule, #ddd); padding: .15
 
 /* Signed out, or refused: nothing of the tool (OD's brief amendment 2 of 31 Dec 2026, §0.2). */
 body.corres-out [data-corres-tool] { display: none !important; }
+
+/* The merge build, step 1: a refused question's sentence beside it (D2Dev's brief to D1Dev of 31 Dec 2026, §2 item 6). */
+.tr-refused { color: #8a4b00; font-weight: 600; margin: .3rem 0; }
+#p3-hyp { width: 100%; max-width: 40rem; }
