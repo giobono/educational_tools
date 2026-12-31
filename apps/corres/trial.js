@@ -583,6 +583,7 @@
   // The first view and the step lines, from the run's state: drawn as a live
   // run proceeds, and again whole when a stored result is opened at page 4.
   async function drawPage4() {
+    renderBlocks();   // first: the counts don't wait for the first view, or depend on it
     if (run.first_view && fvDrawnFor !== run.run_id) {
       const fv = await call('GET', `/runs/${run.run_id}/first-view`);
       fvDrawnFor = run.run_id;
@@ -592,7 +593,6 @@
       // placement is true of what is shown and stays until AD words it.
       $('#fv-caption').innerHTML = esc(`${fv.documents_admitted} documents and ${fv.concepts_admitted} concepts in play. Concepts that appear together more often than their frequencies predict are placed side by side: red means together more than expected, blue less. Drawn in ${fmtS(fv.seconds)}.`) + tip('p4.fv.caption');
     }
-    renderBlocks();
     const t = run.timings || {};
     $('#p4-lines').innerHTML = STEP_LINES.filter(([k]) => t[k] != null).map(([k, l]) => `<li class="done">${esc(l)}: ${fmtS(t[k])}${tip('p4.line.' + k)}</li>`).join('')
       + (run.running && run.running.line && !HIDDEN_LINE.test(String(run.running.line)) ? `<li>${esc(String(run.running.line).replace(/\.$/, ''))}…</li>` : '');
