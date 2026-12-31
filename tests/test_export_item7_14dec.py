@@ -7,6 +7,7 @@ as a placeholder until CD rules it.
 Run from the work tree: `python -m pytest -q tests`. Plain stdlib.
 """
 import os
+import re
 from pathlib import Path
 
 ROOT = Path(os.environ.get("ARTIE_FRONT_END_ROOT") or Path(__file__).resolve().parents[1])
@@ -36,5 +37,10 @@ def test_every_page_loads_the_new_scripts():
     for page in ["index.html", "apps/corres/index.html", "apps/pluralitie/index.html", "apps/gioianie/index.html",
                  "apps/gioianie/gioianie_iterate.html", "apps/sanzognie/index.html"]:
         html = text(page)
-        assert "metering.js?v=202612141800" in html and "metering_strings.js?v=202612141800" in html, page
-    assert "trial.js?v=202612151330" in text("apps/corres/index.html")
+        # No older than this item's change; a later change bumps them again
+        # (the merge build, step 0, 31 Dec 2026: 202612311700).
+        for name in ("metering.js", "metering_strings.js"):
+            m = re.search(r"/apps/common/" + name + r"\?v=(\d{12})", html)
+            assert m and m.group(1) >= "202612141800", (page, name)
+    m = re.search(r"trial\.js\?v=(\d{12})", text("apps/corres/index.html"))
+    assert m and m.group(1) >= "202612151330"

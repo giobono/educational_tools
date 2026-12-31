@@ -16,17 +16,14 @@
 //   // sampleLiveRuns: offer "run it now" beside a sample's stored result.
   // Off for the launch (CD brief of 20 Nov 2026 §3.2); CD turns it on per surface.
   sampleLiveRuns: false,
-  requireSignIn  the page's half of the sign-in switch (§3). true: the
-//                  page signs people in through /apps/common/signin.js and
-//                  sends the token on every call; the API's half is
-//                  ARTIE_CORRES_REQUIRE_SIGNIN. With both false, CR3 runs
-//                  with no sign-in. true on beta from the first smoke test
+//   (requireSignIn is gone: CorRes always signs in, as the other tools do,
+//   OD's brief amendment 2 of 31 Dec 2026, §0.2. A host config that still
+//   sets it changes nothing.)
 //   articlesBase   optional: where a hover's "Read more" link points; left
 //                  out, hovers carry no link
 
 window.CORRES_CONFIG = {
   apiBase:       'http://127.0.0.1:8000',
   appId:         'corres',
-  appActive:     true,
-  requireSignIn: true
+  appActive:     true
 };

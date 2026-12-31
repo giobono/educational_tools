@@ -19,8 +19,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=JetBrains+Mono:wght@400;500&amp;family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="/ebono_brand.css" rel="stylesheet"/>
 <link href="/edu_common.css" rel="stylesheet"/>
-<link href="trial.css?v=202612141800" rel="stylesheet"/>
-<!-- The app flag and this app's config (apiBase, requireSignIn), as every app loads them. -->
+<link href="trial.css?v=202612311700" rel="stylesheet"/>
+<!-- The app flag and this app's config (apiBase, appActive), as every app loads them. -->
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
 <script src="/edu_common.js?v=202612081700"></script>
@@ -29,15 +29,23 @@
      sign-in and the Terms, with no banner and no stop. This is the one CR3
      page that signs people in. -->
 <script src="/apps/common/config.php"></script>
-<script src="/apps/common/metering_strings.js?v=202612141800"></script>
+<script src="/apps/common/metering_strings.js?v=202612311700"></script>
 <script src="/apps/common/signin.js?v=202612101030"></script>
-<script src="/apps/common/metering.js?v=202612141800"></script>
+<script src="/apps/common/metering.js?v=202612311700"></script>
 <script src="/apps/common/user_log.js?v=202612141800"></script>
 <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
 <script src="glossary.js?v=202612141800"></script>
 </head>
-<body>
-<header class="tr-head">
+<!-- Signed out, or refused, the page shows nothing of the tool (OD's brief
+     amendment 2 of 31 Dec 2026, §0.2): body.corres-out hides every element
+     marked data-corres-tool, and the shared panel asks for sign-in. The class
+     comes off only when the person is signed in and has an account. -->
+<body class="corres-out">
+<!-- The shared header, as sanzognie and gioianie load it (amendment 2, §0.3).
+     Its links are the tools switched on for this host, from each app's
+     appActive by apps-enabled.php; CorRes's own page steps stay below it. -->
+<div id="edu-header" class="cr-nav"></div>
+<header class="tr-head" data-corres-tool>
   <div class="tr-logo">Correlating Resonance</div>
   <nav class="tr-steps" id="tr-steps" aria-label="Pages"></nav>
   <div class="tr-clock" id="tr-clock" title="Time for this run so far"></div>
@@ -59,7 +67,7 @@
 </header>
 <div id="artie-metering"></div>
 
-<main class="tr-main">
+<main class="tr-main" data-corres-tool>
 
 <!-- Page 1 -->
 <section class="tr-page" id="p1" data-title="Welcome">
@@ -229,20 +237,34 @@
 <!-- §4.2–4.3: when a run finishes the page stays where it is and says the work
      is ready; Next sits here on every page, enabled when the next page can be
      reached. -->
-<footer class="tr-foot">
+<footer class="tr-foot" data-corres-tool>
   <div class="tr-ready" id="tr-ready" role="status" aria-live="polite"></div>
   <button class="tr-btn tr-primary tr-next" id="tr-next" hidden>Next</button>
 </footer>
 <div class="tr-toast" id="tr-toast" hidden></div>
 <div class="tr-pop" id="tr-pop" role="tooltip" hidden></div>
-<script src="trial.js?v=202612151330"></script>
+<script src="trial.js?v=202612311700"></script>
 <script>
-  // requireSignIn false in this app's config runs the page with no sign-in
-  // (the switch, §3). Otherwise the shared panel shows S1 when signed out and
-  // the Terms when they are owed; there is no allowance here, so no banner.
-  document.addEventListener('DOMContentLoaded', () => {
-    const c = window.CORRES_CONFIG || {};
-    if (c.requireSignIn !== false && window.ArtieMetering) window.ArtieMetering.init({ appId: 'corres', banner: false, accountBar: true, accountActsOnPage: true });
+  // CorRes always signs in, as the other tools do (OD's brief amendment 2 of
+  // 31 Dec 2026, §0.2): requireSignIn in a host's config is not read. The
+  // shared panel shows S1 when signed out, S27 when the host has closed new
+  // accounts, and the Terms when they are owed; there is no allowance here,
+  // so no banner. The tool is shown only to a signed-in person with an
+  // account (§0.1: nothing of a tool for a refused person).
+  document.addEventListener('DOMContentLoaded', async () => {
+    await loadFragment('edu-header', '/edu_header.html');
+    markActiveNav();
+    applyAppVisibility();
+    const M = window.ArtieMetering;
+    if (!M) return;
+    const showTool = async () => {
+      const signedIn = !!(await M.token());
+      const account = signedIn ? await M.refresh().catch(() => null) : null;
+      document.body.classList.toggle('corres-out', !account);
+    };
+    await M.init({ appId: 'corres', banner: false, accountBar: true, accountActsOnPage: true });
+    await showTool();
+    window.addEventListener('artie:signed-in', () => { showTool().catch(() => {}); });
   });
 </script>
 </body>

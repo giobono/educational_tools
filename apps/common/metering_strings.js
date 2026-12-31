@@ -96,6 +96,11 @@ window.ARTIE_STRINGS = {
   S13: { text: 'You\'re not a member of this project. Ask its owner to add you, or switch to one of your own projects.' },
   S14: { text: 'We can\'t reach our sign-in service right now. Your account is fine. Please try again in a few minutes.' },
   S15: { text: 'This service isn\'t quite ready. Please try again later, or contact us.' },
+  // S27 — a verified identity with no account, while the host has closed new
+  // accounts (403 new_accounts_closed; OD's brief amendment 2 of 31 Dec 2026,
+  // §0.1). PROVISIONAL: CD sets this wording (Charter §2.3). "contact us"
+  // links to the site's contact page, as in S10 to S15.
+  S27: { text: 'Beta is closed to new researchers for now. If you would like to take part, contact us.' },
   // S16 — the account panel
   S16: {
     title:        'Your account',

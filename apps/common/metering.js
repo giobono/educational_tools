@@ -625,6 +625,7 @@
         showPanel('capacity', `<h2 class="cr-gate-title">${esc(str('S9.heading'))}</h2><p class="cr-gate-body">${withLinks(str('S9.body'))}</p>`);
         return true;
       case 'suspended': line('S10'); return true;
+      case 'new_accounts_closed': line('S27'); return true;   // amendment 2 §0.1; S27's words are CD's to set
       case 'email_unverified': line('S11', v); return true;
       case 'no_project': line('S12'); return true;
       case 'not_a_member': chooseProject(null); line('S13'); return true;
