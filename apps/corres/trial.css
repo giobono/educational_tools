@@ -165,3 +165,8 @@ body.corres-out [data-corres-tool] { display: none !important; }
 /* The merge build, step 1: a refused question's sentence beside it (D2Dev's brief to D1Dev of 31 Dec 2026, §2 item 6). */
 .tr-refused { color: #8a4b00; font-weight: 600; margin: .3rem 0; }
 #p3-hyp { width: 100%; max-width: 40rem; }
+
+/* The merge build, step 2: the readings' plain tables (D2Dev's brief to D1Dev of 31 Dec 2026, step 2, §2). */
+.tr-scroll { overflow-x: auto; margin: .5rem 0 1rem; }
+.tr-scroll th { text-align: left; }
+.tr-exploratory { font-weight: 600; color: #8a4b00; }
