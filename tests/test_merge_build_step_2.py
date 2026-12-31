@@ -242,7 +242,7 @@ def test_any_mention_is_started_where_it_is_offered(tmp_path):
 def test_page_6_stays_read_only():
     js = code_only(text("apps/corres/trial.js"))
     assert "const P6_READ_ONLY = true;" in js
-    assert "if (P6_READ_ONLY && !STEP_2_VARIATIONS.includes(key)) return;" in js
+    assert js.split("async function runVariation(key) {")[1].lstrip().startswith("if (P6_READ_ONLY) return;")
 
 
 # ── step 1, on the same real page ──────────────────────────────────────────

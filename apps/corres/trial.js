@@ -872,11 +872,26 @@
     $$('[data-variation]').forEach((b) => { b.onclick = () => runVariation(b.dataset.variation); });
     $$('[data-open-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); run = await call('GET', `/runs/${a.dataset.openRun}`); await refreshFrames(); show('p5'); }; });
   }
-  // Page 6 is read-only; the two variations of the merge build's step 2 start
-  // from Your frames. `run` stays the run on the page until the new one has
+  async function runVariation(key) {
+    if (P6_READ_ONLY) return;
+    liveItem = true; renderChecklist();
+    try {
+      const out = await call('POST', `/runs/${run.run_id}/variations`, { change: key });
+      run = out.run; frames = null; fvDrawnFor = null;
+      progressStart('the new run', null); // AD brief of 24 Nov §3
+      await waitTask(out.task_id, async () => {
+        const r = await call('GET', `/runs/${run.run_id}`);
+        progressLine(r.running ? r.running.line : 'Working');
+      });
+    } catch (e) { fail(e); }
+    progressEnd(); liveItem = false; await refreshFrames();
+    // §4.2: the new run's frames are ready; Next goes to them, the page stays.
+    nextOverride = 'p5'; renderNext(current()); ready('Your frames are ready');
+  }
+  // Page 6 is read-only, and `runVariation` above refuses with it. The two
+  // variations of the merge build's step 2 start from Your frames, here. `run` stays the run on the page until the new one has
   // succeeded, so nothing done meanwhile lands on the wrong run.
-  async function runVariation(key, value) {
-    if (P6_READ_ONLY && !STEP_2_VARIATIONS.includes(key)) return;
+  async function runStep2Variation(key, value) {
     if (liveItem) return;
     clearStop(); liveItem = true; renderChecklist(); renderReadings();
     let next = null;
@@ -1122,7 +1137,7 @@
     $('#p5-threshold-go').onclick = setThreshold;
     const groups = $('#p5-groups'), start = (k) => $(`[data-step2-variation="${k}"]`);
     if (groups) groups.onchange = () => { start('groups').disabled = liveItem || !groups.value; };
-    $$('[data-step2-variation]').forEach((b) => { b.onclick = () => runVariation(b.dataset.step2Variation, b.dataset.step2Variation === 'groups' ? +groups.value : undefined); });
+    $$('[data-step2-variation]').forEach((b) => { b.onclick = () => runStep2Variation(b.dataset.step2Variation, b.dataset.step2Variation === 'groups' ? +groups.value : undefined); });
     $$('[data-step2-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); try { run = await call('GET', `/runs/${a.dataset.step2Run}`); await refreshFrames(); show('p5'); } catch (err) { fail(err); } }; });
   }
   async function setThreshold() {
