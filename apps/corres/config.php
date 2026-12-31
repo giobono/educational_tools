@@ -7,9 +7,9 @@
  *
  * This is CR3 (CorRes methodology v3.0), at apps/corres/ since OD's merge
  * brief of 19 Nov 2026 §2.2. The page takes the engine's address (apiBase)
- * and the sign-in switch (requireSignIn) from here, never from a constant in
- * the page; the sign-in supplier's own settings come from
- * /apps/common/config.php.
+ * from here, never from a constant in the page; the sign-in supplier's own
+ * settings come from /apps/common/config.php. CorRes always signs in
+ * (OD's brief amendment 2 of 31 Dec 2026, §0.2): no switch is read here.
  */
 header('Content-Type: application/javascript; charset=utf-8');
 header('Cache-Control: no-store');

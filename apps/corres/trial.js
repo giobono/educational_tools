@@ -9,8 +9,9 @@
   const C = window.CORRES_CONFIG || {};
   const PREFIX = '/v3/corres';
   const API = (C.apiBase || '') + PREFIX;
-  // The page's half of the sign-in switch (§3): false runs with no sign-in.
-  const SIGN_IN = C.requireSignIn !== false;
+  // CorRes always signs in, as the other tools do (OD's brief amendment 2 of
+  // 31 Dec 2026, §0.2). The page's half of the old switch, requireSignIn, is
+  // not read: a host config that still sets it false changes nothing.
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -95,7 +96,7 @@
     if (method === 'POST') opt.headers['Idempotency-Key'] = crypto.randomUUID();
     // Sign-in without metering (§3): the token on every call, from signin.js
     // alone; no project header, because nothing here is charged.
-    if (SIGN_IN && typeof window.getToken === 'function') {
+    if (typeof window.getToken === 'function') {
       const tok = await window.getToken();
       if (tok) opt.headers['Authorization'] = `Bearer ${tok}`;
     }
@@ -108,7 +109,7 @@
       const d = data && data.detail;
       const code = d && typeof d === 'object' ? d.code : null;
       // The Terms once (S2/S3, shown by metering.js), then the call again.
-      if (SIGN_IN && code === 'terms_required' && !retried && window.ArtieMetering
+      if (code === 'terms_required' && !retried && window.ArtieMetering
           && await window.ArtieMetering.requireTerms()) return call(method, path, body, isForm, true);
       const msg = typeof d === 'string' ? d : (d && d.message) || `Something went wrong (${r.status}). Try again; if it repeats, note it here.`;
       const err = new Error(msg); err.status = r.status; err.detail = d; err.code = code; throw err;
@@ -118,7 +119,7 @@
   // An error's string comes from metering.js where its code has one (401
   // sends the person to sign in; S10–S15 by code); the page's toast otherwise.
   function fail(e) {
-    if (SIGN_IN && window.ArtieMetering && window.ArtieMetering.handled(e)) return;
+    if (window.ArtieMetering && window.ArtieMetering.handled(e)) return;
     stopLine(e && e.message ? e.message : String(e));
   }
   // AD's brief to D2Dev of 1 Dec 2026, items 9 and 12: every stop shows its
@@ -671,7 +672,7 @@
   // cannot read it, and the sentence then names no address.
   async function signedInEmail() {
     try {
-      if (!SIGN_IN || typeof window.getToken !== 'function') return null;
+      if (typeof window.getToken !== 'function') return null;
       const tok = await window.getToken(); if (!tok) return null;
       const r = await fetch(`${C.apiBase || ''}/v1/account`, { headers: { Authorization: `Bearer ${tok}` } });
       if (!r.ok) return null;
@@ -858,7 +859,7 @@
   }
   async function fetchExport(path) {
     const headers = { 'X-Request-Id': crypto.randomUUID() };
-    if (SIGN_IN && typeof window.getToken === 'function') {
+    if (typeof window.getToken === 'function') {
       const tok = await window.getToken();
       if (tok) headers['Authorization'] = `Bearer ${tok}`;
     }
