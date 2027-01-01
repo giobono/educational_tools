@@ -612,6 +612,16 @@
     showPanel(s, `<p class="cr-gate-body">${withLinks(fmt(str(s + '.text'), v))}</p>`);
   }
 
+  // S27, the refusal while a host has closed new accounts: "edu.ebono.au" is
+  // a link to the live site (D2Dev's brief to D1Dev of 31 Dec 2026, the
+  // refusal points to live, §2.2). In S27 only, so that no other string
+  // that names the site gains a link. Escaped first, as withLinks does.
+  const LIVE_URL = 'https://edu.ebono.au/';
+  function closedToNewAccounts() {
+    const html = withLinks(str('S27.text')).replace(/\bedu\.ebono\.au\b/, `<a href="${esc(LIVE_URL)}">edu.ebono.au</a>`);
+    showPanel('S27', `<p class="cr-gate-body">${html}</p>`);
+  }
+
   // Maps a code to its string (§4.4). Returns true when the error was shown
   // here, so the page's own showError() stays quiet. Reads detail.code only.
   function handled(err) {
@@ -625,7 +635,7 @@
         showPanel('capacity', `<h2 class="cr-gate-title">${esc(str('S9.heading'))}</h2><p class="cr-gate-body">${withLinks(str('S9.body'))}</p>`);
         return true;
       case 'suspended': line('S10'); return true;
-      case 'new_accounts_closed': line('S27'); return true;   // amendment 2 §0.1; S27's words are CD's to set
+      case 'new_accounts_closed': closedToNewAccounts(); return true;   // amendment 2 §0.1; S27's words are CD's to set
       case 'email_unverified': line('S11', v); return true;
       case 'no_project': line('S12'); return true;
       case 'not_a_member': chooseProject(null); line('S13'); return true;

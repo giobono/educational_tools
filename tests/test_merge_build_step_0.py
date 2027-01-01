@@ -53,20 +53,22 @@ def test_s27_says_beta_is_closed_and_where_to_ask():
     assert m, "S27 is missing"
     words = m.group(1)
     assert words.startswith("Beta is closed to new researchers for now.")
-    # "contact us" is what withLinks turns into the site's contact link
-    assert "contact us" in words
+    # where to ask: the live site, since the human half's instruction of
+    # 31 Dec, about 17:16 (D2Dev's brief, the refusal points to live)
+    assert "edu.ebono.au" in words
 
 
 def test_s27_is_marked_provisional_and_cds():
     strings = text("apps/common/metering_strings.js")
-    before = strings[:strings.index("S27:")].splitlines()[-4:]
+    before = strings[:strings.index("S27:")].splitlines()[-6:]
     note = " ".join(before)
     assert "PROVISIONAL" in note and "CD" in note
 
 
 def test_the_shared_panel_shows_s27_for_new_accounts_closed():
     js = code_only(text("apps/common/metering.js"))
-    assert re.search(r"case 'new_accounts_closed':\s*line\('S27'\);\s*return true;", js)
+    assert re.search(r"case 'new_accounts_closed':\s*closedToNewAccounts\(\);\s*return true;", js)
+    assert "showPanel('S27'" in js
     # beside the other account refusals, in the one place every tool calls
     i = js.index("function handled(err)")
     assert i < js.index("case 'new_accounts_closed'") < js.index("case 'email_unverified'") + 200
@@ -225,4 +227,4 @@ def test_corres_loads_its_changed_files_at_a_new_version():
     page = text("apps/corres/index.html")
     for name in ("trial.js", "trial.css", "/apps/common/metering.js", "/apps/common/metering_strings.js"):
         m = re.search(re.escape(name) + r"\?v=(\d{12})", page)
-        assert m and m.group(1) >= "202612311700", name
+        assert m and m.group(1) >= "202612311700", name   # 202612311725 since the refusal points to live
