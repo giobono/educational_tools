@@ -640,6 +640,7 @@
     run = await call('GET', `/runs/${run.run_id}`);
     renderFrames(); renderChecklist(); renderExport(); renderNotes(); renderStored(); renderRights();
     renderSteps(current()); renderNext(current());
+    loadReadings();   // not awaited: the first reading of a large corpus takes several seconds
   }
   function concepts(list, withTarget, withFailed) { return list.length ? list.map((c) => esc(c.concept) + (withTarget && c.towards ? ` <span class="tr-small">(towards ${esc(c.towards)})</span>` : '') + (withFailed && (c.failed_test_plain || c.failed_test) ? ` <span class="tr-small">(${esc(c.failed_test_plain || c.failed_test)})</span>` : '')).join(', ') : '<span class="tr-small">none</span>'; }
   // AD's Addendum 3, C3: "best" says among what: the run's own range.
@@ -887,6 +888,31 @@
     // §4.2: the new run's frames are ready; Next goes to them, the page stays.
     nextOverride = 'p5'; renderNext(current()); ready('Your frames are ready');
   }
+  // Page 6 is read-only, and `runVariation` above refuses with it. The two
+  // variations of the merge build's step 2 start from Your frames, here. `run` stays the run on the page until the new one has
+  // succeeded, so nothing done meanwhile lands on the wrong run.
+  async function runStep2Variation(key, value) {
+    if (liveItem) return;
+    clearStop(); liveItem = true; renderChecklist(); renderReadings();
+    let next = null;
+    try {
+      const out = await call('POST', `/runs/${run.run_id}/variations`, value === undefined ? { change: key } : { change: key, value });
+      progressStart('the new run', null); // AD brief of 24 Nov §3
+      const done = await waitTask(out.task_id, async () => {
+        const r = await call('GET', `/runs/${out.run.run_id}`);
+        progressLine(r.running ? r.running.line : 'Working');
+      });
+      if (done && done.state !== 'succeeded') stopLine(String((done.error || {}).plain || "CorRes couldn't continue.").trim());
+      else next = await call('GET', `/runs/${out.run.run_id}`);
+    } catch (e) { fail(e); }
+    progressEnd(); liveItem = false;
+    if (next) { run = next; frames = null; fvDrawnFor = null; }
+    await refreshFrames();
+    if (!next) return;
+    // §4.2: the new run's frames are ready; Next goes to them, the page stays.
+    if (current() !== 'p5') { nextOverride = 'p5'; renderNext(current()); }
+    ready('Your frames are ready');
+  }
   // Values a review line's hover refers to ({ref}, {s}): the chance check's own.
   function reviewVars(res) {
     if (!res || !res.strength) return {};
@@ -955,6 +981,175 @@
     return r;
   }
   const exportName = (r, fallback) => { const m = /filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition') || ''); return m ? m[1] : fallback; };
+  // --- what each document says (the merge build, step 2) --------------------------
+  // D2Dev's brief to D1Dev of 31 Dec 2026, step 2, §2, carrying OD's brief of
+  // that day, §2. The words are AD's rulings (AD's note of 31 Dec 2026,
+  // ebono_governance #156, §2, rows 1 to 24), on OD's instruction to build
+  // from them. Plain tables: the new stop 1 is build step 3.
+  let readings = null, readingsFor = null;
+  const INSUFFICIENT = 'insufficient evidence';
+  // The API's strings as they stood at artie 21c7d6f, each with AD's ruling.
+  // Anything else is shown as it comes, so once the API carries AD's words
+  // this list does nothing and can go.
+  const AD_WORDS = {
+    'Wide mention, not agreement: shared association is not agreement (B.1).': 'Common ground is wide mention, connected alike in each group. It is not agreement.',
+    'The claim it supports is convergence on the same coded data, never independence.': 'This shows whether two methods converge on the same coded data. It is not independent confirmation.',
+    'step 5': 'chosen by the method',
+    'the default [G]': 'provisional default',
+    'The emphasis threshold is a quantile from 0.5 to below 1.': 'The emphasis threshold must be at least 0.5 and below 1 (0.95 is the 95th percentile).',
+    'the chance check has not run': 'the chance check has not run yet',
+    'the frames fail the chance check': 'the frames do not stand above chance',
+    'insufficient evidence: no frame has a vocabulary': 'insufficient evidence: no frame has concepts to score',
+    'not built: the draft does not define evenness; a question for AD': 'not yet available',
+    'not built: it needs the draws of stop 3': 'not yet available: it needs the firming-up draws',
+  };
+  const THRESHOLD_RANGE = AD_WORDS['The emphasis threshold is a quantile from 0.5 to below 1.'];
+  function said(t) {
+    const s = String(t == null ? '' : t);
+    if (Object.prototype.hasOwnProperty.call(AD_WORDS, s)) return AD_WORDS[s];
+    const k = /^the run has no consensus at k = (\d+)$/.exec(s);
+    if (k) return `no split-half agreement was computed at ${k[1]} groups`;
+    return /^not available: /.test(s) ? 'not available on this server' : s;
+  }
+  const withWhy = (o) => said(o.status) + (o.why ? `: ${said(o.why)}` : '');
+  // A figure, or the words: never a blank, and never a zero that stands for
+  // "we can't say" (OD §2.1).
+  const figure = (v, places) => (typeof v === 'number' && Number.isFinite(v) ? (places == null ? String(v) : v.toFixed(places)) : INSUFFICIENT);
+  const table = (heads, rows) => `<div class="tr-scroll"><table class="tr-k"><tr>${heads.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`)).join('')}</tr>`).join('')}</table></div>`;
+  // "Frame A (F1)", as the cards above are headed; and "F1+F2" as both. The
+  // readings also cover groups that did not hold up as frames, which have no
+  // card, so those are called groups.
+  function frameWords(id) {
+    const i = frames.frames.map((fr) => fr.id).sort().indexOf(id);
+    return i < 0 ? `Group ${id}` : `Frame ${'ABCDEFGHIJKLMNOP'[i]} (${id})`;
+  }
+  const combination = (label) => (['neither', 'none', INSUFFICIENT].includes(label) ? label : label.split('+').map(frameWords).join(' and '));
+  // AD's row 7: strong presence has two rules, one for ratings and one for
+  // counts. The API doesn't yet say which data these are (`data_type`, asked
+  // of D2Dev); until it does, both are given. After "each document against
+  // its own highest code" neither is the rule, so the name stands alone.
+  function presenceWords(rule) {
+    if (rule === 'any mention') return 'any mention: any value above zero';
+    if (rule !== 'strong presence') return said(rule);
+    const chosen = (((frames.defaults || {}).choices || []).find((c) => /^your data are yes\/no/.test(c.chosen || '')) || {}).chosen;
+    const type = readings.values_used.data_type || (chosen ? 'presence' : null);
+    if (type === 'presence') return chosen || rule;
+    if (type === 'percentage' || (frames.variation && frames.variation.change === 'normalise')) return rule;
+    const rating = 'above half the declared scale', count = 'above half the mean non-zero value';
+    return `${rule}: ${type === 'rating' ? rating : type === 'count' ? count : `${rating} (ratings), or ${count} (counts)`}`;
+  }
+  async function loadReadings() {
+    const of = run.run_id;
+    if (readingsFor !== of) { readings = null; readingsFor = of; }
+    if (run.stage !== 'first_stop') { renderReadings(); return; }
+    renderReadings(readings ? '' : 'Reading each document. This can take a few seconds the first time.');
+    try {
+      const got = await call('GET', `/runs/${of}/readings`);
+      if (!run || run.run_id !== of) return;   // another run was opened meanwhile
+      readings = got; renderReadings();
+    } catch (e) {
+      if (!run || run.run_id !== of) return;
+      // 409: not there yet. 404: a server without this step.
+      renderReadings(e.status === 409 || e.status === 404 ? '' : e.message);
+    }
+  }
+  function valuesTable(r) {
+    const u = r.values_used, v = r.placement.values || {};
+    const rows = [['Presence rule', presenceWords(u.presence_rule), frames.variation && frames.variation.change === 'any_mention' ? 'you' : 'provisional default'],
+      ['Number of groups', figure(u.number_of_groups), said(u.number_of_groups_chosen_by)],
+      ['Emphasis threshold', figure(u.emphasis_threshold), said(u.emphasis_threshold_chosen_by)]];
+    // AD's note, §1 item 1: fixed, and shown.
+    if (v.presence_share != null) rows.push(['Share of a frame’s vocabulary needed to raise it', figure(v.presence_share), 'provisional default, fixed']);
+    if (v.emphasis_shuffles != null) rows.push(['Shuffles behind “expected by chance”', figure(v.emphasis_shuffles), 'provisional default, fixed']);
+    return table(['Value', 'In this run', 'Chosen by'], rows);
+  }
+  function framesTable(p) {
+    const e = p.emphasis || {}, on = e.status === 'computed';
+    return table(['Frame', 'Vocabulary', 'Vocabulary size', 'Presence threshold', 'Emphasis threshold (score)', 'Documents that raise it', 'Documents that emphasise it', 'Expected by chance'],
+      p.frames.map((g) => {
+        const v = p.vocabularies[g];
+        const basis = v.basis === INSUFFICIENT ? `${INSUFFICIENT}${v.why ? `: ${said(v.why)}` : ''}` : v.basis + (v.test ? `; ${withWhy(v.test)}` : '');
+        const emph = (o, places) => (on ? figure((o || {})[g], places) : said(e.status));
+        return [frameWords(g), basis, v.size ? figure(v.size) : INSUFFICIENT, v.presence_threshold ? `${v.presence_threshold} of ${v.size}` : INSUFFICIENT,
+          emph(e.threshold, 2), v.size ? figure(p.raises_count[g]) : INSUFFICIENT, emph(e.count), emph(e.chance_count, 1)];
+      }));
+  }
+  function crossTable(p) {
+    if ((p.emphasis || {}).status !== 'computed') return `<p>${esc(said((p.emphasis || {}).status))}</p>`;
+    const last = (a, b) => (a === INSUFFICIENT) - (b === INSUFFICIENT) || a.localeCompare(b);
+    const by = p.raises_by_emphasis, cols = Array.from(new Set(Object.values(by).flatMap((x) => Object.keys(x)))).sort(last);
+    return table(['Raises', ...cols.map((c) => `Emphasises: ${combination(c)}`)], Object.keys(by).sort(last).map((a) => [combination(a), ...cols.map((c) => figure(by[a][c] || 0))]));
+  }
+  function commonGround(cg, p) {
+    if (cg.status !== 'computed') return `<p>${esc(said(cg.status))}</p>`;
+    return `<p>${esc(said(cg.meaning))}</p>` + table(['Frames', 'Holders', 'Overlap', 'Candidate openings', 'The frontier'], cg.pairs.map((x) => {
+      const ok = x.status === 'computed';
+      const holders = x.frames.map((g, i) => `${frameWords(g)}: ${p.vocabularies[g].size ? x.holders[i] : INSUFFICIENT}`).join('; ');
+      return [x.frames.map(frameWords).join(' and '), holders, ok ? figure(x.overlap) : said(x.status), ok ? figure(x.openings) : said(x.status), ok ? (x.frontier.join(', ') || 'none') : said(x.status)];
+    }));
+  }
+  function comparison(c) {
+    if (c.status !== 'computed') return `<p>${esc(said(c.status))}</p>`;
+    const measured = (label, x) => [label, ...['observed', 'chance_95th', 'chance_median', 'share_of_chance_at_or_above'].map((k) => figure(x[k], 3))];
+    const waiting = (label, x) => [label, ...Array(4).fill(said((x || {}).status) || 'not yet available')];
+    const rows = c.direction_follows_profiles.map((x) => measured(`Does direction ${x.direction} follow the frame profiles? (R²)`, x));
+    rows.push(measured('Do the two methods group documents alike? (adjusted Rand)', c.group_documents_alike));
+    // The slot for evenness (AD's note, §1 item 4). D2Dev adds the row; the
+    // page expects it here, in the shape of the others, with the top-ten
+    // count beside it as `top_ten_in_both`.
+    const same = c.same_common_ground || {}, SAME = 'Do they share the same common ground?';
+    rows.push('observed' in same ? measured(`${SAME} (rank correlation of evenness)`, same) : waiting(SAME, same));
+    if ('top_ten_in_both' in same) rows.push([`${SAME} (concepts in both top-ten lists)`, figure(same.top_ten_in_both), ...Array(3).fill('no chance reference yet (provisional)')]);
+    rows.push(waiting('Where do they disagree about a concept?', c.disagreement_by_concept));
+    return `<p>${esc(said(c.claim))}</p>` + table(['Comparison', 'Observed', 'Random groupings, 95th percentile', 'Random groupings, median', 'Share of random groupings at or above'], rows);
+  }
+  // The two variations of this step. They stand here, and not in page 6's
+  // list, because page 6 is out of the flow and read-only (14 Dec 2026).
+  const STEP_2_VARIATIONS = ['any_mention', 'groups'];
+  function step2Variations() {
+    return (frames.variations || []).filter((v) => STEP_2_VARIATIONS.includes(v.key)).map((v) => `<div class="tr-card"><b>${esc(v.label)}</b><br>`
+      + `<span class="tr-small">${esc(v.key === 'groups' ? `From the most reproducible number of groups${v.current ? ` (${v.current})` : ''}, to the number of groups you chose.` : `From ${presenceWords('strong presence')}, to ${presenceWords('any mention')}.`)}`
+      + ' This starts a new run, with its own chance check. Chosen now, after the first stop, its results are exploratory.</span><br>'
+      + (v.values ? `<label>Number of groups <select id="p5-groups"><option value="">Choose</option>${v.values.map((n) => `<option value="${+n}">${+n}</option>`).join('')}</select></label> ` : '')
+      + `<button class="tr-btn" data-step2-variation="${esc(v.key)}" ${liveItem || v.values ? 'disabled' : ''}>Start the new run</button>`
+      + v.runs.map((r) => `<br><a href="#" data-step2-run="${esc(r)}">Open run ${esc(r)}</a>`).join('') + '</div>').join('');
+  }
+  function renderReadings(note) {
+    const box = $('#p5-readings'), dl = $('#p7-readings'); if (!box) return;
+    if (dl) dl.hidden = !readings;
+    if (!readings || !frames) { box.innerHTML = note ? `<p class="tr-small">${esc(note)}</p>` : ''; box.hidden = !note; return; }
+    const r = readings, p = r.placement, line = `<p class="tr-exploratory">${esc(r.exploratory)}</p>`;
+    const none = p.documents_insufficient, two = p.emphasises_two_or_more;
+    box.hidden = false;
+    box.innerHTML = `<h3>What each document says</h3>${line}
+      <h4>The values this run used</h4>${valuesTable(r)}
+      <p><label>Emphasis threshold <input type="number" id="p5-threshold" min="0.5" max="0.999" step="any" value="${esc(r.values_used.emphasis_threshold)}"/></label>
+        <button class="tr-btn" id="p5-threshold-go">Use this threshold</button> <span class="tr-refused" id="p5-threshold-said" role="alert"></span><br>
+        <span class="tr-small">Changing the threshold is recorded as your choice, and the results say which value was used.</span></p>
+      ${step2Variations()}
+      <h4>Each frame</h4><p>The frames against chance: ${esc(withWhy(p.corpus))}.</p>${framesTable(p)}
+      <p class="tr-small">${none ? `${cnt(none, 'document')}: insufficient evidence, because none of the document’s concepts is scored. ` : ''}${p.documents_excluded_at_admission ? `${cnt(p.documents_excluded_at_admission, 'document')} set aside before the analysis. ` : ''}${(p.emphasis || {}).status === 'computed' ? `${cnt(two, 'document')} ${two === 1 ? 'emphasises' : 'emphasise'} two frames or more.` : ''}</p>
+      <h4>Which frames each document raises</h4>${table(['Frames raised', 'Documents'], Object.keys(p.configurations).map((c) => [combination(c), figure(p.configurations[c])]))}
+      <h4>Raises against emphasises</h4>${crossTable(p)}
+      <h3>Common ground</h3>${line}${commonGround(r.common_ground, p)}
+      <h3>The two methods compared</h3>${line}${comparison(r.comparison)}
+      <p class="tr-small">The whole download holds a <b>readings/</b> folder, with one CSV file for each table.</p>`;
+    $('#p5-threshold-go').onclick = setThreshold;
+    const groups = $('#p5-groups'), start = (k) => $(`[data-step2-variation="${k}"]`);
+    if (groups) groups.onchange = () => { start('groups').disabled = liveItem || !groups.value; };
+    $$('[data-step2-variation]').forEach((b) => { b.onclick = () => runStep2Variation(b.dataset.step2Variation, b.dataset.step2Variation === 'groups' ? +groups.value : undefined); });
+    $$('[data-step2-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); try { run = await call('GET', `/runs/${a.dataset.step2Run}`); await refreshFrames(); show('p5'); } catch (err) { fail(err); } }; });
+  }
+  async function setThreshold() {
+    const of = run.run_id, q = parseFloat($('#p5-threshold').value), says = $('#p5-threshold-said'), go = $('#p5-threshold-go');
+    if (!(q >= 0.5 && q < 1)) { says.textContent = THRESHOLD_RANGE; return; }
+    says.textContent = ''; go.disabled = true;
+    try {
+      const got = await call('POST', `/runs/${of}/readings`, { emphasis_quantile: q });
+      if (run && run.run_id === of) { readings = got; renderReadings(); }
+    } catch (e) { if (e.status === 422 && typeof e.detail === 'string') says.textContent = said(e.detail); else fail(e); } finally { go.disabled = false; }
+  }
+
   function renderExport() {
     if (!run) return;
     const article = $('#p7-article');

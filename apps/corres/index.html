@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400&amp;family=JetBrains+Mono:wght@400;500&amp;family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="/ebono_brand.css" rel="stylesheet"/>
 <link href="/edu_common.css" rel="stylesheet"/>
-<link href="trial.css?v=202612311905" rel="stylesheet"/>
+<link href="trial.css?v=202612311943" rel="stylesheet"/>
 <!-- The app flag and this app's config (apiBase, appActive), as every app loads them. -->
 <script src="/apps-enabled.php"></script>
 <script src="config.php"></script>
@@ -182,6 +182,8 @@
   </div>
   <div id="p5-chosen"></div>
   <div id="p5-where" class="tr-where"></div>
+  <!-- The merge build, step 2 (D2Dev's brief to D1Dev of 31 Dec 2026, §2): what each document says, drawn by trial.js in AD's words. -->
+  <div id="p5-readings" class="tr-where" hidden></div>
   <!-- The side step to pluralitie, straight after Your frames (AD's dispatch
        of 27 Nov 2026 §1 item 1.2; OD's brief to D2Dev of 27 Nov, row 1). It
        was on page 7 from 27 Nov morning (OD's amendment 1). Shown only where
@@ -221,6 +223,7 @@
        on every new string here. -->
   <div class="tr-two">
     <div class="tr-basket" data-placeholder="cd"><h3>Your whole analysis</h3><p>Everything about this analysis, in one archive: its record, every step's results, the file you gave it, its frames, both reports, and your log of this work.</p>
+      <p class="tr-small" id="p7-readings" hidden>It holds a <b>readings/</b> folder, with one CSV file for each table.</p>
       <p class="tr-small tr-warn">This holds your own notes and log. To share with a reviewer, export the <b id="p7-reviewer-folder">reviewer's</b> folder in this zip file.</p>
       <a class="tr-btn tr-primary" id="p7-whole">Download</a></div>
     <div class="tr-basket"><h3>For your article</h3><p data-tip-id="p7.article.text">Where you stand: what was found, how firm each frame is, sentences you can use, and what each remaining checklist item would add. Then a plain account of the three records.</p>
@@ -247,7 +250,7 @@
 </footer>
 <div class="tr-toast" id="tr-toast" hidden></div>
 <div class="tr-pop" id="tr-pop" role="tooltip" hidden></div>
-<script src="trial.js?v=202612311941"></script>
+<script src="trial.js?v=202612311943"></script>
 <script>
   // CorRes always signs in, as the other tools do (OD's brief amendment 2 of
   // 31 Dec 2026, §0.2): requireSignIn in a host's config is not read. The
