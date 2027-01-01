@@ -413,6 +413,8 @@
     const docs = run.check.documents;
     const lines = [];
     if (n < min.concepts) lines.push(`CorRes needs at least ${word(min.concepts)} concept columns to find frames; your file has ${n}. With fewer, the analysis stops at its first step, before any view or frames are drawn.`);
+    const blocks = sel.filter((x) => x.value === 'block').length;
+    if (blocks > 1) lines.push(blockMany(blocks));
     if (docs < min.documents) lines.push(`CorRes needs at least ${min.documents} documents for a full analysis; your file has ${docs}. With fewer, the analysis stops after its first checks, before any view or frames are drawn.`);
     return lines;
   }
@@ -439,10 +441,11 @@
       + failedSS.map((f) => `<p class="tr-small">${esc(f.name)}: ${esc(f.reason_plain || f.reason)}.</p>`).join('')
       + (dg ? `<p class="tr-small">${cnt(dg.documents, 'document')} share their values with others (${cnt(dg.sets, 'set')}; the largest ${dg.largest_set}). On yes/no data that is expected, and nothing is changed.</p>` : '');
     const qTip = (id) => tip(id.startsWith('family_') ? 'p3.q.family' : id.startsWith('group_') ? 'p3.q.group' : id.startsWith('total_') ? 'p3.q.total' : 'p3.q.' + id);
-    $('#p3-questions').innerHTML = c.questions.length ? c.questions.map((q) => `<div class="tr-q" data-q="${esc(q.id)}"><p>${esc(q.ask)}${qTip(q.id)}</p>${q.options.map((o, i) => `<label><input type="radio" name="q_${esc(q.id)}" value="${esc(o.value)}" ${i === 0 ? 'checked' : ''}/> ${esc(o.label)}</label>`).join('')}${q.id === 'scale' ? '<label>Top of the scale (for example 3 for a 0–3 rating) <input type="number" min="1" max="100" id="q-scale-max" style="width:5rem"/></label>' : ''}</div>`).join('')
+    $('#p3-questions').innerHTML = c.questions.length ? c.questions.map((q) => `<div class="tr-q" data-q="${esc(q.id)}"><p>${esc(q.ask)}${qTip(q.id)}</p>${q.options.map((o, i) => `<label><input type="radio" name="q_${esc(q.id)}" value="${esc(o.value)}" ${i === 0 && !NO_DEFAULT.includes(q.id) ? 'checked' : ''}/> ${esc(o.label)}</label>`).join('')}<p class="tr-refused" data-refused-for="${esc(q.id)}" hidden></p>${q.id === 'scale' ? '<label>Top of the scale (for example 3 for a 0–3 rating) <input type="number" min="1" max="100" id="q-scale-max" style="width:5rem"/></label>' : ''}</div>`).join('')
       : '<div class="tr-q"><p>Your file is ready. Nothing in it needs a decision before the analysis.</p></div>';
     const roles = c.roles;
-    $('#p3-roles').innerHTML = `<details><summary>Every column and what we think it is (change any)</summary><div class="tr-roles">${Object.keys(roles).map((col) => `<label>${esc(col)} <select data-col="${esc(col)}">${['concept', 'covariate', 'label', 'id', 'exclude'].map((r) => `<option value="${r}" ${roles[col] === r ? 'selected' : ''}>${{ concept: 'concept', covariate: 'document detail', label: 'label (shown, not analysed)', id: 'document identifier', exclude: 'remove' }[r]}</option>`).join('')}</select></label>`).join('')}</div></details>`;
+    $('#p3-roles').innerHTML = `<details><summary>Every column and what we think it is (change any)</summary><div class="tr-roles">${Object.keys(roles).map((col) => `<label>${esc(col)} <select data-col="${esc(col)}">${['concept', 'covariate', 'label', 'id', 'block', 'exclude'].map((r) => `<option value="${r}" ${roles[col] === r ? 'selected' : ''}>${{ concept: 'concept', covariate: 'document detail', label: 'label (shown, not analysed)', id: 'document identifier', block: ROLE_BLOCK, exclude: 'remove' }[r]}</option>`).join('')}</select></label>`).join('')}</div><p class="tr-small">${esc(BLOCK_HELP)}</p></details>`;
+    renderBeforeTheRun();
     renderPrecheck();
     $$('#p3-roles select').forEach((x) => { x.addEventListener('change', renderPrecheck); });
     $('#fq1').textContent = FQ1; $('#fq2').textContent = FQ2;
@@ -458,18 +461,97 @@
     renderMarks();
     reached = Math.max(reached, 3); renderNotes(); renderStored(); renderRights(); show('p3');
   }
+  // --- the questions before a run (the merge build, step 1) ------------------------
+  // D2Dev's brief to D1Dev of 31 Dec 2026, §2 items 1, 3, 4 and 6, carrying
+  // OD's brief of that day, §1B. The words are AD's rulings in AD's note of
+  // 31 Dec 2026 (#156), rows 26 to 33; on screen "block" is "submission".
+  // Blanks and scale are not answered for the researcher: the server refuses
+  // a run while either is unanswered (§1B item 5), so the page selects none.
+  const NO_DEFAULT = ['blanks', 'scale'];
+  const ROLE_BLOCK = 'submission (which submission this row belongs to)';
+  const BLOCK_HELP = 'If several rows come from one submission, mark the column that says which submission each row belongs to. At most one column. With none, each row is its own submission.';
+  // AD's note of 31 Dec 2026 (#156), row 33.
+  const blockMany = (n) => `${n} columns are marked as the submission column. Choose one.`;
+  const STANDING_ASK = 'Where did this data come from?';
+  // AD's note of 31 Dec 2026 (#156), row 27: the three kinds, and "agreed"
+  // written as "agreed in writing".
+  const STANDING_KINDS = [['own', 'Your own'], ['another_academic', 'Another academic’s'], ['licensed', 'Licensed from a rights holder']];
+  const LICENCE_ASK = 'Which licence?';
+  const CONTACT_ASK = 'Have you contacted the rights holder?';
+  const CONTACT_STATES = [['not_contacted', 'Not contacted'], ['contacted', 'Contacted'], ['agreed', 'Agreed in writing']];
+  const STANDING_NOTE = 'Any answer lets the run start. It is kept with the run and travels with every download.';
+  const HYP_ASK = 'Hypotheses (optional)';
+  const HYP_HELP = 'Name the concepts or groups whose relationship you expect, one per line.';
+  const HYP_CONFIRMATORY = 'Only hypotheses stated here can be reported as confirmatory.';
+  function renderBeforeTheRun() {
+    $('#p3-standing').innerHTML = `<fieldset class="tr-q" data-q="data_standing"><legend>${esc(STANDING_ASK)}</legend>`
+      + STANDING_KINDS.map(([v, l]) => `<label><input type="radio" name="ds_kind" value="${v}"/> ${esc(l)}</label>`).join('')
+      + `<div id="ds-licensed" hidden><label>${esc(LICENCE_ASK)} <input type="text" id="ds-licence" maxlength="400"/></label>`
+      + `<p>${esc(CONTACT_ASK)}</p>` + CONTACT_STATES.map(([v, l]) => `<label><input type="radio" name="ds_contact" value="${v}"/> ${esc(l)}</label>`).join('') + '</div>'
+      + `<p class="tr-small">${esc(STANDING_NOTE)}</p><p class="tr-refused" data-refused-for="data_standing" hidden></p></fieldset>`;
+    $$('input[name=ds_kind]').forEach((x) => { x.addEventListener('change', () => { $('#ds-licensed').hidden = dataKind() !== 'licensed'; }); });
+    $('#p3-hypotheses').innerHTML = `<div class="tr-q"><p><label for="p3-hyp">${esc(HYP_ASK)}</label></p><p class="tr-small">${esc(HYP_HELP)}</p>`
+      + `<textarea id="p3-hyp" rows="3" maxlength="4000"></textarea><p>${esc(HYP_CONFIRMATORY)}</p></div>`;
+    showRefused(null);
+  }
+  function dataKind() { return ($('input[name=ds_kind]:checked') || {}).value || null; }
+  // The standing as the API takes it, or null when no kind is chosen. A
+  // licensed standing is sent as far as it is answered; the server says what
+  // is missing.
+  function dataStanding() {
+    const kind = dataKind();
+    if (!kind) return null;
+    if (kind !== 'licensed') return { kind };
+    return { kind, licence: ($('#ds-licence').value || '').trim(), rights_holder_contact: ($('input[name=ds_contact]:checked') || {}).value || null };
+  }
+  // §2 item 6: each sentence of the refusal beside the question it belongs
+  // to. The server lists them in a fixed order (blanks, scale, data
+  // standing), only those unanswered; the page works out the same list from
+  // what it sent and pairs them. If the two lists differ, every sentence goes
+  // under the button instead, so none is lost.
+  function showRefused(sentences, sent) {
+    $$('.tr-refused').forEach((p) => { p.textContent = ''; p.hidden = true; });
+    if (!sentences || !sentences.length) return;
+    const asked = run.check.questions.map((q) => q.id);
+    const ids = NO_DEFAULT.filter((id) => asked.includes(id) && (sent || {})[id] == null);
+    if (!(sent || {}).data_standing || (sent.data_standing.kind === 'licensed' && !(sent.data_standing.licence && sent.data_standing.rights_holder_contact))) ids.push('data_standing');
+    const place = (id, text) => { const p = $(`.tr-refused[data-refused-for="${id}"]`); if (!p) return false; p.textContent = text; p.hidden = false; return true; };
+    if (ids.length !== sentences.length || !ids.every((id, i) => place(id, sentences[i]))) stopLine(sentences.join(' '));
+    const first = $('.tr-refused:not([hidden])'); if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' });
+  }
+  // §2 item 2 (D5): once the run is declared, the block column, the number
+  // of blocks, the rows per block, and the blocks of unusual size.
+  function renderBlocks() {
+    const box = $('#p4-blocks'); if (!box) return;
+    const b = run && run.declaration && run.declaration.blocks;
+    if (!b) { box.innerHTML = ''; return; }
+    const per = b.blocks ? (b.rows / b.blocks).toFixed(1) : '0';
+    const flags = [];
+    if (b.largest > 1) flags.push(`the largest has ${cnt(b.largest, 'row')}`);
+    if (b.single_row_blocks) flags.push(`${cnt(b.single_row_blocks, 'submission')} ${b.single_row_blocks === 1 ? 'has' : 'have'} a single row`);
+    box.innerHTML = `<div class="tr-card"><b>Submissions</b>: the submission column ${esc(b.column)} groups ${cnt(b.rows, 'row')} into ${cnt(b.blocks, 'submission')}, about ${per} rows each.`
+      + (flags.length ? ` <span class="tr-small">Check the sizes: ${flags.join('; ')}.</span>` : '') + '</div>';
+  }
   $('#p3-go').onclick = async () => {
     const answers = {};
     $$('.tr-q[data-q]').forEach((q) => { const v = $('input[type=radio]:checked', q); if (v) answers[q.dataset.q] = v.value; });
     const sm = $('#q-scale-max'); if (sm && sm.value) answers.scale_max = +sm.value;
     answers.roles = {}; $$('#p3-roles select').forEach((s) => { if (s.value !== run.check.roles[s.dataset.col]) answers.roles[s.dataset.col] = s.value; });
+    // The merge build, step 1 (D8 and D7): the data standing, and the
+    // hypotheses stated before the run. An unanswered standing is sent as
+    // none: the server refuses it, and says why (§1B item 5).
+    const standing = dataStanding(); if (standing) answers.data_standing = standing;
+    answers.hypotheses = ($('#p3-hyp').value || '').split('\n').map((h) => h.trim()).filter(Boolean);
     const framing = { publish: ($('input[name=fq1]:checked') || {}).value === 'yes', attributes: $$('.fq2:checked').map((x) => x.value), not_sure_yet: $('#fq2-unsure').checked };
     $('#p3-go').disabled = true;
-    clearStop();
+    clearStop(); showRefused(null);
     try {
       const t = await call('POST', `/runs/${run.run_id}/confirm`, { answers, framing, point_x: $('#tr-pointx').value });
       show('p4'); await runMain(t.task_id);
-    } catch (e) { fail(e); } finally { $('#p3-go').disabled = false; }
+    } catch (e) {
+      if (e.code === 'unanswered' && e.detail && Array.isArray(e.detail.unanswered)) showRefused(e.detail.unanswered, answers);
+      else fail(e);
+    } finally { $('#p3-go').disabled = false; }
   };
 
   // --- page 4 ---------------------------------------------------------------------
@@ -501,6 +583,7 @@
   // The first view and the step lines, from the run's state: drawn as a live
   // run proceeds, and again whole when a stored result is opened at page 4.
   async function drawPage4() {
+    renderBlocks();   // first: the counts don't wait for the first view, or depend on it
     if (run.first_view && fvDrawnFor !== run.run_id) {
       const fv = await call('GET', `/runs/${run.run_id}/first-view`);
       fvDrawnFor = run.run_id;

@@ -40,6 +40,13 @@
     // with no code number and no "didn't finish". Elsewhere the server's
     // sentence, never "API error 403".
     if (err && err.detail && err.detail.message) err.message = err.detail.message;
+    // The merge build, step 1, §1A item 3: a model is withheld over data
+    // whose standing forbids it. A page opened before the session said so
+    // learns it from the refusal, and offers neither model act from then on.
+    if (err && err.code === 'model_not_available_for_dataset' && session) {
+      session.source = { ...(session.source || {}), model_use: { allowed: false, message: err.message } };
+      render(); showError(err.message); return;
+    }
     if (err && err.code === 'not_your_run') { showError(err.message); return; }
     // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     // AD's Addendum 3, §3.1: a line that already names pluralitie stands alone.
@@ -264,6 +271,14 @@
     </div>`;
   }
 
+  // The merge build, step 1 (D2Dev's brief to D1Dev of 31 Dec 2026, §2 item
+  // 5): where CorRes says a model may not read this run's data, neither model
+  // act (define, discuss) is offered, and the server's message stands in
+  // their place. The message is the server's; its wording is provisional.
+  const modelUse = () => (session && session.source && session.source.model_use) || { allowed: true, message: null };
+  const withheld = () => modelUse().allowed === false;
+  const withheldLine = () => `<p class="pl-withheld">${esc(modelUse().message || '')}</p>`;
+
   function frameCard(f) {
     const fr = session.frames[f.id];
     const d = fr.definition || {};
@@ -304,10 +319,10 @@
       ${Object.keys(draft).length ? checkBox(f.id) : ''}
       <div class="pl-frame-sub">Conversation</div>
       <div class="pl-convo">${turns || '<p class="pl-aside">Nothing said yet. Tell pluralitie what you found when you read the documents, or ask why it defined the frame this way.</p>'}</div>
-      <div class="pl-say">
+      ${withheld() ? withheldLine() : `<div class="pl-say">
         <textarea class="pl-input pl-message" data-frame="${esc(f.id)}" maxlength="4000" placeholder="What did you find? Agree, disagree, or ask." rows="2"></textarea>
         <button class="btn btn-primary pl-send" data-frame="${esc(f.id)}">Send</button>
-      </div>
+      </div>`}
     </div>`;
   }
 
@@ -326,6 +341,9 @@
     const drafted = !!session.drafts;
     $('pl-define-btn').textContent = drafted ? 'Draft all the definitions again' : 'Draft a definition of each frame →';
     $('pl-define-btn').className = drafted ? 'btn btn-outline' : 'btn btn-primary';
+    $('pl-define-btn').style.display = withheld() ? 'none' : '';
+    $('pl-model-withheld').style.display = withheld() ? '' : 'none';
+    $('pl-model-withheld').textContent = withheld() ? (modelUse().message || '') : '';
     $('card-frames').style.display = drafted ? '' : 'none';
     $('card-export').style.display = drafted ? '' : 'none';
     if (drafted) { $('pl-frames').innerHTML = ev.frames.map(frameCard).join(''); wire(); }
@@ -365,7 +383,7 @@
   }
 
   async function defineFrames() {
-    if (busy) return; busy = true; clearError();
+    if (busy || withheld()) return; busy = true; clearError();
     $('pl-define-btn').disabled = true;
     const done = working($('pl-defining'), 'Reading the evidence and drafting…');
     try {
@@ -380,7 +398,7 @@
   async function send(frameId, btn) {
     const box = document.querySelector(`.pl-message[data-frame="${frameId}"]`);
     const message = box.value.trim();
-    if (!message || busy) return; busy = true; clearError();
+    if (!message || busy || withheld()) return; busy = true; clearError();
     btn.disabled = true; btn.textContent = 'Drafting a reply…';
     let mark = btn.parentNode.querySelector('.pl-reply-working');
     if (!mark) { mark = document.createElement('p'); mark.className = 'pl-running-text pl-reply-working'; btn.parentNode.appendChild(mark); }
