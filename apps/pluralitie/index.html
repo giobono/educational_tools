@@ -39,8 +39,10 @@
 <script src="/apps/common/metering.js?v=202612311725"></script>
 <!-- The log line, as the other pages have it (OD's brief to D2Dev of 13 Dec 2026, §3 outcome 5). -->
 <script src="/apps/common/user_log.js?v=202612141800"></script>
+<script src="/apps/common/model_choice.js?v=202701021800"></script>
 <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'pluralitie' }));</script>
 <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
+<link href="/apps/common/model_choice.css?v=202701021800" rel="stylesheet"/>
 <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
 <link href="/edu_common.css?v=202608231842" rel="stylesheet"/>
 <link href="pluralitie.css?v=202612032100" rel="stylesheet"/></head>
@@ -99,8 +101,9 @@
 </div>
 <div class="step-card-body">
 <p class="pl-lede"><!-- AD's brief to D2Dev of 3 Dec 2026 v1.1, §2 row 4, CD accepted 7 Dec. -->A language model reads the figures above and CorRes's measures, and drafts, for each frame, a working name, a definition, a discussion of the evidence, and questions to take to your documents. It has not read the documents: you have. Treat every draft as a starting point.</p>
+<!-- What a model may read of this analysis: the platform's question and words (the model gate, 2 Jan 2027). -->
+<div id="pl-guide"></div>
 <button class="btn btn-primary" id="pl-define-btn">Draft a definition of each frame →</button>
-<p class="pl-withheld" id="pl-model-withheld" style="display:none;"></p>
 <p class="pl-running-text" id="pl-defining" style="display:none;">Reading the evidence and drafting…</p>
 </div>
 </div>
@@ -140,6 +143,6 @@
 </div>
 
 <div id="edu-footer"></div>
-<script src="pluralitie.js?v=202612311905"></script>
+<script src="pluralitie.js?v=202701021800"></script>
 </body>
 </html>

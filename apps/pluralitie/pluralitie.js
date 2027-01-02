@@ -40,13 +40,9 @@
     // with no code number and no "didn't finish". Elsewhere the server's
     // sentence, never "API error 403".
     if (err && err.detail && err.detail.message) err.message = err.detail.message;
-    // The merge build, step 1, §1A item 3: a model is withheld over data
-    // whose standing forbids it. A page opened before the session said so
-    // learns it from the refusal, and offers neither model act from then on.
-    if (err && err.code === 'model_not_available_for_dataset' && session) {
-      session.source = { ...(session.source || {}), model_use: { allowed: false, message: err.message } };
-      render(); showError(err.message); return;
-    }
+    // The platform's model gate refused the call: the question it names is
+    // shown, and the act is offered again once it is answered.
+    if (err && err.code === 'model_not_allowed_for_dataset' && session) { refused(window.ArtieModelChoice.refusal(err)); return; }
     if (err && err.code === 'not_your_run') { showError(err.message); return; }
     // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     // AD's Addendum 3, §3.1: a line that already names pluralitie stands alone.
@@ -99,12 +95,13 @@
       const url = new URL(window.location.href);
       url.search = `?session=${session.session_id}`;
       window.history.replaceState(null, '', url);
+      await loadGate(session.dataset);
       render();
     } catch (err) { failed(err); } finally { busy = false; }
   }
 
   async function resume(id) {
-    try { session = await get(`sessions/${id}`); render(); }
+    try { session = await get(`sessions/${id}`); await loadGate(session.dataset); render(); }
     catch (err) { if (err.status === 404) { window.history.replaceState(null, '', window.location.pathname); listSamples(); } else failed(err); }
   }
 
@@ -271,13 +268,51 @@
     </div>`;
   }
 
-  // The merge build, step 1 (D2Dev's brief to D1Dev of 31 Dec 2026, §2 item
-  // 5): where CorRes says a model may not read this run's data, neither model
-  // act (define, discuss) is offered, and the server's message stands in
-  // their place. The message is the server's; its wording is provisional.
-  const modelUse = () => (session && session.source && session.source.model_use) || { allowed: true, message: null };
-  const withheld = () => modelUse().allowed === false;
-  const withheldLine = () => `<p class="pl-withheld">${esc(modelUse().message || '')}</p>`;
+  // ── What a model may read (D2Dev's brief to D1Dev of 2 Jan 2027, the model
+  // gate, §2.2) ── The platform answers; this page decides nothing. Until the
+  // researcher takes up the guide (row 25a), neither model act (define,
+  // discuss) is offered. `gate` is the platform's answer for this session's
+  // dataset, or null where the session names none: the act is then offered,
+  // and the platform's refusal says what to ask.
+  let gate = null, gateFailed = false, declined = false;
+  const withheld = () => gateFailed || !!(gate && gate.answer === 'none');
+  // D1Dev's words, for AD and CD to sight: an analysis the platform can't
+  // match to a dataset, so that no question would change its answer.
+  const NO_DATASET = "pluralitie can't tell which dataset this analysis was made from, so a language model can't read it. You can still write each definition yourself.";
+  async function loadGate(dataset) {
+    gate = null; gateFailed = false; declined = false;
+    if (!dataset) return;
+    try { gate = await window.ArtieModelChoice.answer({ dataset, app: 'pluralitie' }); }
+    catch (err) { gateFailed = true; failed(err); }
+  }
+  async function refused(no) {
+    if (no && no.dataset) await loadGate(no.dataset);
+    else gate = { answer: 'none', lost: true };
+    render();
+    $('pl-guide').scrollIntoView({ block: 'center' });
+  }
+  function renderGuide() {
+    const box = $('pl-guide');
+    // pluralitie reads results only, so a row about reading data (25b) is never shown here.
+    const html = !gate ? '' : gate.lost ? `<p>${esc(NO_DATASET)}</p>`
+      : gate.stopped ? `<p>${esc(window.ArtieModelChoice.SAID.stopped)}</p>`
+        : gate.next === '25b' ? '' : window.ArtieModelChoice.rowHtml(gate, declined ? 'none' : null);
+    box.innerHTML = html ? `<div class="mc-box">${html}</div>` : '';
+    box.querySelectorAll('[data-reading]').forEach(b => { b.onclick = () => takeUp(b.dataset.reading); });
+  }
+  async function takeUp(reading) {
+    if (busy) return; busy = true; clearError();
+    try {
+      gate = await window.ArtieModelChoice.choose({ dataset: gate.dataset, reading, app: 'pluralitie' });
+      declined = reading === 'none';
+      render();
+    } catch (err) { failed(err); } finally { busy = false; }
+  }
+  // Without the guide the session stays open for the researcher's own writing.
+  const writing = () => !!session.drafts || declined || !!(gate && (gate.lost || gate.stopped))
+    || Object.values(session.frames).some(f => f.definition);
+  // A message the gate refused is kept, and is in its box when the box is back.
+  const unsent = {};
 
   function frameCard(f) {
     const fr = session.frames[f.id];
@@ -306,7 +341,7 @@
       <p class="pl-definition">${esc(d.definition || '')}</p>
       ${Object.keys(draft).length ? `<p class="pl-check-note"><a href="#check-${esc(f.id)}">${pointsOf(f.id).length ? `The check found ${nOf(pointsOf(f.id).length, 'point')} to check in the model's draft` : "The check found nothing to check in the model's draft"}</a>, listed below it.</p>` : ''}
       ${earlier}
-      <details class="pl-edit"><summary>Rewrite this definition yourself</summary>
+      <details class="pl-edit"${withheld() && !d.definition ? ' open' : ''}><summary>Rewrite this definition yourself</summary>
         <input class="pl-input pl-edit-name" data-frame="${esc(f.id)}" maxlength="80" type="text" value="${esc(d.name || f.name)}"/>
         <textarea class="pl-input pl-edit-def" data-frame="${esc(f.id)}" rows="3">${esc(d.definition || '')}</textarea>
         <button class="btn btn-outline pl-save" data-frame="${esc(f.id)}">Save my definition</button>
@@ -317,10 +352,10 @@
       ${(draft.questions || []).length ? `<div class="pl-frame-sub">Questions to take to your documents</div>${list(draft.questions, 'pl-questions')}` : ''}
       ${(draft.cautions || []).length ? `<div class="pl-warn"><strong>What the evidence cannot support</strong>${list(draft.cautions, 'pl-cautions')}</div>` : ''}
       ${Object.keys(draft).length ? checkBox(f.id) : ''}
-      <div class="pl-frame-sub">Conversation</div>
-      <div class="pl-convo">${turns || '<p class="pl-aside">Nothing said yet. Tell pluralitie what you found when you read the documents, or ask why it defined the frame this way.</p>'}</div>
-      ${withheld() ? withheldLine() : `<div class="pl-say">
-        <textarea class="pl-input pl-message" data-frame="${esc(f.id)}" maxlength="4000" placeholder="What did you find? Agree, disagree, or ask." rows="2"></textarea>
+      ${withheld() && !turns ? '' : `<div class="pl-frame-sub">Conversation</div>
+      <div class="pl-convo">${turns || '<p class="pl-aside">Nothing said yet. Tell pluralitie what you found when you read the documents, or ask why it defined the frame this way.</p>'}</div>`}
+      ${withheld() ? '' : `<div class="pl-say">
+        <textarea class="pl-input pl-message" data-frame="${esc(f.id)}" maxlength="4000" placeholder="What did you find? Agree, disagree, or ask." rows="2">${esc(unsent[f.id] || '')}</textarea>
         <button class="btn btn-primary pl-send" data-frame="${esc(f.id)}">Send</button>
       </div>`}
     </div>`;
@@ -342,11 +377,10 @@
     $('pl-define-btn').textContent = drafted ? 'Draft all the definitions again' : 'Draft a definition of each frame →';
     $('pl-define-btn').className = drafted ? 'btn btn-outline' : 'btn btn-primary';
     $('pl-define-btn').style.display = withheld() ? 'none' : '';
-    $('pl-model-withheld').style.display = withheld() ? '' : 'none';
-    $('pl-model-withheld').textContent = withheld() ? (modelUse().message || '') : '';
-    $('card-frames').style.display = drafted ? '' : 'none';
-    $('card-export').style.display = drafted ? '' : 'none';
-    if (drafted) { $('pl-frames').innerHTML = ev.frames.map(frameCard).join(''); wire(); }
+    renderGuide();
+    $('card-frames').style.display = writing() ? '' : 'none';
+    $('card-export').style.display = writing() ? '' : 'none';
+    if (writing()) { $('pl-frames').innerHTML = ev.frames.map(frameCard).join(''); wire(); }
     // §4: AD's sentence, with the count, over the drafts.
     $('pl-checked').textContent = session.checked_line || '';
     // P10, the route back (AD's dispatch of 27 Nov 2026 §1 item 1.2): to this
@@ -399,12 +433,14 @@
     const box = document.querySelector(`.pl-message[data-frame="${frameId}"]`);
     const message = box.value.trim();
     if (!message || busy || withheld()) return; busy = true; clearError();
+    unsent[frameId] = message;
     btn.disabled = true; btn.textContent = 'Drafting a reply…';
     let mark = btn.parentNode.querySelector('.pl-reply-working');
     if (!mark) { mark = document.createElement('p'); mark.className = 'pl-running-text pl-reply-working'; btn.parentNode.appendChild(mark); }
     const done = working(mark, 'Drafting a reply…');
     try {
       await metered('frames/discuss', { session_id: session.session_id, frame_id: frameId, message });
+      delete unsent[frameId];
       session = await get(`sessions/${session.session_id}`);
       render();
       const card = $(`frame-${frameId}`); if (card) card.querySelector('.pl-say').scrollIntoView({ block: 'center' });

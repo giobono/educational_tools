@@ -10,7 +10,7 @@ The merge build, step 1, the educational_tools half (D2Dev's brief to D1Dev of
      *Only hypotheses stated here can be reported as confirmatory.*;
   4  data standing: three kinds, the licence and the contact for licensed
      data, no default, never a block on the run;
-  5  pluralitie: where `source.model_use.allowed` is false, neither model act
+  5  (replaced on 2 Jan 2027 by the model gate) pluralitie: neither model act
      is offered and the message stands in their place; the 403 too;
   6  the refusal (422 `unanswered`): each sentence beside its question.
 
@@ -80,13 +80,14 @@ def test_the_page_says_only_these_are_confirmatory():
 
 # ── 4 data standing ────────────────────────────────────────────────────────
 
-def test_the_three_kinds_and_the_licensed_questions():
+def test_the_standing_is_sent_and_the_licence_is_not_asked():
+    # The model gate's brief of 2 Jan 2027, §2.1: AD's row 29 dropped the
+    # licence and rights-holder questions. The rest is in test_model_gate_pages.
     js = trial()
-    for value in ("'own'", "'another_academic'", "'licensed'", "'not_contacted'", "'contacted'", "'agreed'"):
-        assert value in js, value
-    assert "licence:" in js and "rights_holder_contact:" in js
     assert "answers.data_standing = standing" in js
     assert 'id="p3-standing"' in text("apps/corres/index.html")
+    for gone in ("LICENCE_ASK", "CONTACT_ASK", "CONTACT_STATES", "ds-licensed", "rights_holder_contact"):
+        assert gone not in js, gone
 
 
 def test_the_standing_has_no_default():
@@ -110,39 +111,13 @@ def test_the_standing_never_blocks_the_button():
 def test_the_words_are_ads():
     # AD's note of 31 Dec 2026 (#156): row 27, and "submission" on screen.
     js = trial()
-    for words in ("'Your own'", "'Another academic’s'", "'Licensed from a rights holder'", "'Agreed in writing'",
-                  "the submission column"):
-        assert words in js, words
+    assert "the submission column" in js
     words = js[js.index("const NO_DEFAULT"):js.index("function renderBeforeTheRun")]
     said = re.findall(r"'([^'\n]*)'|`([^`\n]*)`", words)
     assert said and not [w for pair in said for w in pair if re.search(r"\bblocks?\b", w)]
 
 
-# ── 5 pluralitie ───────────────────────────────────────────────────────────
-
-def pl():
-    return code_only(text("apps/pluralitie/pluralitie.js"))
-
-
-def test_pluralitie_withholds_both_model_acts():
-    js = pl()
-    assert "session.source && session.source.model_use" in js
-    assert "$('pl-define-btn').style.display = withheld() ? 'none' : ''" in js
-    assert "withheld() ? withheldLine() : `<div class=\"pl-say\">" in js
-    assert "if (busy || withheld()) return;" in js
-    assert "if (!message || busy || withheld()) return;" in js
-
-
-def test_pluralitie_shows_the_servers_message():
-    js = pl()
-    assert "modelUse().message" in js
-    assert 'id="pl-model-withheld"' in text("apps/pluralitie/index.html")
-
-
-def test_pluralitie_handles_the_403():
-    js = pl()
-    assert "err.code === 'model_not_available_for_dataset'" in js
-    assert "model_use: { allowed: false, message: err.message }" in js
+# ── 5 pluralitie: replaced by the platform's model gate, in test_model_gate_pages.py
 
 
 # ── 6 the refusal ──────────────────────────────────────────────────────────
