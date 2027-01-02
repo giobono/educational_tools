@@ -21,8 +21,10 @@
   <script src="/apps/common/signin.js?v=202612101030"></script>
   <script src="/apps/common/metering.js?v=202612311725"></script>
   <script src="/apps/common/user_log.js?v=202612141800"></script>
+  <script src="/apps/common/model_choice.js?v=202701021800"></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.ArtieMetering.init({ appId: 'gioianie' }));</script>
   <link href="/apps/common/metering.css?v=202612080930" rel="stylesheet"/>
+<link href="/apps/common/model_choice.css?v=202701021800" rel="stylesheet"/>
 <script>window.enforceAppActive();</script>
 <link href="/ebono_brand.css?v=202608231842" rel="stylesheet"/>
 <link href="/edu_common.css?v=202608231842" rel="stylesheet"/>
@@ -64,6 +66,7 @@
       </div>
 </div>
 </div>
+<div id="model-yes"></div>
 <div class="controls-row">
 <button class="run-btn" disabled="" id="run-btn">Run saturation check →</button>
 <span class="run-note" id="run-note">Load typology and at least one document to begin</span>
@@ -320,7 +323,6 @@ async function handleDocFile(idx, file) {
       slot.className = 'doc-slot';
       slot.querySelector('.slot-icon').textContent = '📄';
       document.getElementById(`slot-name-${idx}`).textContent = 'Drop or click';
-      slot.querySelector('input').value = '';
       cb.remove();
       updateDocCount();
       checkReady();
@@ -349,6 +351,7 @@ function updateDocCount() {
   document.getElementById('doc-count-note').textContent =
     count === 0 ? 'No documents loaded'
     : `${count} document${count > 1 ? 's' : ''} loaded`;
+  if (modelYes) modelYes.refresh();
   checkReady();
 }
 
@@ -388,6 +391,14 @@ function setPipeState(i, state) {
 }
 
 
+// ── Where the documents came from, and the yes, as on Phase 1 (D2Dev's brief
+// to D1Dev of 2 Jan 2027, the model gate, §2.3).
+const modelYes = window.ArtieModelChoice && window.ArtieModelChoice.forDocuments({
+  app: 'gioianie', box: document.getElementById('model-yes'),
+  files: () => docSlots.filter(Boolean).map(d => d.file),
+  failed: err => { if (!window.ArtieMetering.handled(err)) showError(window.plainError(err)); },
+});
+
 // ── Main run ──────────────────────────────────────────────────────────
 document.getElementById('run-btn').addEventListener('click', runPhase2);
 
@@ -414,6 +425,10 @@ function showSatLeftOut(leftOut) {
 
 async function runPhase2(opts = {}) {
   clearError();
+  // Nothing is sent without the yes (the model gate, 2 Jan 2027).
+  document.getElementById('run-btn').disabled = true;
+  const corpusId = await modelYes.allowed();
+  if (!corpusId) { document.getElementById('run-btn').disabled = false; return; }
   document.getElementById('gi-sat-leftout').innerHTML = '';
   // A retry keeps the results already in hand for the documents not retried.
   const keptResults = opts.only ? allResults.filter(r => !opts.only.includes(r.docName)) : [];
@@ -434,7 +449,7 @@ async function runPhase2(opts = {}) {
 
   const docIdToName = {};
   const corpus = {
-    corpus_id: `gioianie-iterate-${Date.now()}`,
+    corpus_id: corpusId,
     documents: activeDocs.map((doc, i) => {
       const docId = `doc-${i + 1}`;
       docIdToName[docId] = doc.name;
@@ -486,6 +501,7 @@ async function runPhase2(opts = {}) {
     showResults(leftOut.length ? [] : [...excludedIds].map(id => docIdToName[id] || id));
     showSatLeftOut(leftOut);
   } catch (err) {
+    if (modelYes.refused(err)) { document.getElementById('run-btn').disabled = false; return; }
     // AD's brief to D2Dev of 2 Dec 2026, §2 row 2: every stop line names its app. CD accepted 7 Dec.
     if (!window.ArtieMetering.handled(err)) showError(err && err.named && /^gioianie /.test(err.message || '') ? err.message : `gioianie stopped during the saturation check: ${window.plainError(err)}`);
     document.getElementById('run-btn').disabled = false;

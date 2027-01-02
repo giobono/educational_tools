@@ -1,0 +1,12 @@
+/* The questions about where data came from and what a language model may read
+   (apps/common/model_choice.js), on pluralitie, gioianie and sanzognie. */
+.mc-box { margin: 1.25rem 0; padding: 1rem 1.25rem; border: 1px solid var(--rule, #e2ded5); border-left: 3px solid var(--accent, #0b5fa5); background: var(--paper, #fff); font-size: 0.9rem; line-height: 1.55; color: var(--ink-mid, #444); }
+.mc-box p { margin: 0.6rem 0; }
+.mc-box fieldset { border: 0; margin: 0; padding: 0; }
+.mc-box legend { padding: 0; font-weight: 600; color: var(--ink, #111); }
+.mc-box label { display: block; margin: 0.35rem 0; }
+.mc-box .mc-confirm { margin-top: 0.75rem; }
+.mc-options { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.mc-box button:disabled { opacity: 0.4; cursor: not-allowed; }
+.mc-box button[aria-pressed="true"] { outline: 2px solid var(--accent, #0b5fa5); outline-offset: 1px; }
+.mc-said:empty { display: none; }

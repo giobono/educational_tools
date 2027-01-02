@@ -472,38 +472,24 @@
   const BLOCK_HELP = 'If several rows come from one submission, mark the column that says which submission each row belongs to. At most one column. With none, each row is its own submission.';
   // AD's note of 31 Dec 2026 (#156), row 33.
   const blockMany = (n) => `${n} columns are marked as the submission column. Choose one.`;
-  const STANDING_ASK = 'Where did this data come from?';
-  // AD's note of 31 Dec 2026 (#156), row 27: the three kinds, and "agreed"
-  // written as "agreed in writing".
-  const STANDING_KINDS = [['own', 'Your own'], ['another_academic', 'Another academic’s'], ['licensed', 'Licensed from a rights holder']];
-  const LICENCE_ASK = 'Which licence?';
-  const CONTACT_ASK = 'Have you contacted the rights holder?';
-  const CONTACT_STATES = [['not_contacted', 'Not contacted'], ['contacted', 'Contacted'], ['agreed', 'Agreed in writing']];
+  // Where the data came from, and the confirmation (rows 27 and 27a of AD's
+  // note of 2 Jan 2027, #162), from apps/common/model_choice.js. The licence
+  // and rights-holder questions are dropped (row 29).
+  const MC = window.ArtieModelChoice;
   const STANDING_NOTE = 'Any answer lets the run start. It is kept with the run and travels with every download.';
   const HYP_ASK = 'Hypotheses (optional)';
   const HYP_HELP = 'Name the concepts or groups whose relationship you expect, one per line.';
   const HYP_CONFIRMATORY = 'Only hypotheses stated here can be reported as confirmatory.';
   function renderBeforeTheRun() {
-    $('#p3-standing').innerHTML = `<fieldset class="tr-q" data-q="data_standing"><legend>${esc(STANDING_ASK)}</legend>`
-      + STANDING_KINDS.map(([v, l]) => `<label><input type="radio" name="ds_kind" value="${v}"/> ${esc(l)}</label>`).join('')
-      + `<div id="ds-licensed" hidden><label>${esc(LICENCE_ASK)} <input type="text" id="ds-licence" maxlength="400"/></label>`
-      + `<p>${esc(CONTACT_ASK)}</p>` + CONTACT_STATES.map(([v, l]) => `<label><input type="radio" name="ds_contact" value="${v}"/> ${esc(l)}</label>`).join('') + '</div>'
+    $('#p3-standing').innerHTML = `<fieldset class="tr-q" data-q="data_standing"><legend>${esc(MC.SOURCE_ASK)}</legend>${MC.sourceFields()}`
       + `<p class="tr-small">${esc(STANDING_NOTE)}</p><p class="tr-refused" data-refused-for="data_standing" hidden></p></fieldset>`;
-    $$('input[name=ds_kind]').forEach((x) => { x.addEventListener('change', () => { $('#ds-licensed').hidden = dataKind() !== 'licensed'; }); });
     $('#p3-hypotheses').innerHTML = `<div class="tr-q"><p><label for="p3-hyp">${esc(HYP_ASK)}</label></p><p class="tr-small">${esc(HYP_HELP)}</p>`
       + `<textarea id="p3-hyp" rows="3" maxlength="4000"></textarea><p>${esc(HYP_CONFIRMATORY)}</p></div>`;
     showRefused(null);
   }
-  function dataKind() { return ($('input[name=ds_kind]:checked') || {}).value || null; }
-  // The standing as the API takes it, or null when no kind is chosen. A
-  // licensed standing is sent as far as it is answered; the server says what
-  // is missing.
-  function dataStanding() {
-    const kind = dataKind();
-    if (!kind) return null;
-    if (kind !== 'licensed') return { kind };
-    return { kind, licence: ($('#ds-licence').value || '').trim(), rights_holder_contact: ($('input[name=ds_contact]:checked') || {}).value || null };
-  }
+  // The answer as the API takes it: {kind, confirmed: true}, or null until
+  // both are given.
+  const dataStanding = () => MC.sourceOf($('#p3-standing'));
   // §2 item 6: each sentence of the refusal beside the question it belongs
   // to. The server lists them in a fixed order (blanks, scale, data
   // standing), only those unanswered; the page works out the same list from
@@ -514,7 +500,7 @@
     if (!sentences || !sentences.length) return;
     const asked = run.check.questions.map((q) => q.id);
     const ids = NO_DEFAULT.filter((id) => asked.includes(id) && (sent || {})[id] == null);
-    if (!(sent || {}).data_standing || (sent.data_standing.kind === 'licensed' && !(sent.data_standing.licence && sent.data_standing.rights_holder_contact))) ids.push('data_standing');
+    if (!(sent || {}).data_standing) ids.push('data_standing');
     const place = (id, text) => { const p = $(`.tr-refused[data-refused-for="${id}"]`); if (!p) return false; p.textContent = text; p.hidden = false; return true; };
     if (ids.length !== sentences.length || !ids.every((id, i) => place(id, sentences[i]))) stopLine(sentences.join(' '));
     const first = $('.tr-refused:not([hidden])'); if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' });
@@ -534,7 +520,7 @@
   }
   $('#p3-go').onclick = async () => {
     const answers = {};
-    $$('.tr-q[data-q]').forEach((q) => { const v = $('input[type=radio]:checked', q); if (v) answers[q.dataset.q] = v.value; });
+    $$('.tr-q[data-q]:not([data-q="data_standing"])').forEach((q) => { const v = $('input[type=radio]:checked', q); if (v) answers[q.dataset.q] = v.value; });
     const sm = $('#q-scale-max'); if (sm && sm.value) answers.scale_max = +sm.value;
     answers.roles = {}; $$('#p3-roles select').forEach((s) => { if (s.value !== run.check.roles[s.dataset.col]) answers.roles[s.dataset.col] = s.value; });
     // The merge build, step 1 (D8 and D7): the data standing, and the

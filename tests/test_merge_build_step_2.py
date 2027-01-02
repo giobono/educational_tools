@@ -80,7 +80,7 @@ def page(tmp_path, body, before="", after=""):
     main = src[src.index("<header class=\"tr-head\""):src.index("<script src=\"trial.js")]
     script = lambda s: "<script>" + s.replace("</script", "<\\/script") + "</script>"
     html = ("<!doctype html><meta charset='utf-8'><body>" + main + script(HARNESS % json.dumps(body) + before)
-            + script(text("apps/corres/glossary.js")) + script(text("apps/corres/trial.js"))
+            + script(text("apps/common/model_choice.js")) + script(text("apps/corres/glossary.js")) + script(text("apps/corres/trial.js"))
             + script("window.DONE = (async () => { try { await wait(100);" + after
                      + "} catch (e) { OUT.error = String(e && e.stack || e); } OUT.sent = SENT; return OUT; })();"))
     f = tmp_path / "page.html"
@@ -262,15 +262,17 @@ def test_a_refused_run_shows_each_sentence_beside_its_question(tmp_path):
       OUT.many = q('#p3-precheck').textContent; cols[2].value = 'concept';
       q('#p3-hyp').value = 'one\\n\\n two '; q('#p3-go').click(); await wait(200);
       OUT.blanks = q('[data-refused-for="blanks"]').textContent; OUT.standing = q('[data-refused-for="data_standing"]').textContent;
-      q('input[name=ds_kind][value=licensed]').click(); OUT.licensed = !q('#ds-licensed').hidden;
-      q('#ds-licence').value = 'CC'; q('input[name=ds_contact][value=agreed]').click(); q('#p3-go').click(); await wait(200);""")
-    assert out["checked"] == 0 and out["asLoaded"] == 0 and out["licensed"]
+      q('input[name=ds_kind][value=licensed]').click(); q('#p3-go').click(); await wait(200);
+      OUT.licence = qa('#p3-standing input[type=text]').length;
+      q('#p3-standing .ds-confirmed').click(); q('#p3-go').click(); await wait(200);""")
+    assert out["checked"] == 0 and out["asLoaded"] == 0 and out["licence"] == 0
     assert "2 columns are marked as the submission column. Choose one." in out["many"]
     assert (out["blanks"], out["standing"]) == ("Say blanks.", "Say where.")
-    first, second = out["sent"][-2][1]["answers"], out["sent"][-1][1]["answers"]
+    first, half, second = (out["sent"][i][1]["answers"] for i in (-3, -2, -1))
+    assert "data_standing" not in half                   # a source without the confirmation is no answer
     assert "data_standing" not in first and "blanks" not in first and first["hypotheses"] == ["one", "two"]
     assert list(first["roles"].values()) == ["block"]
-    assert second["data_standing"] == {"kind": "licensed", "licence": "CC", "rights_holder_contact": "agreed"}
+    assert second["data_standing"] == {"kind": "licensed", "confirmed": True}
 
 
 def test_the_blocks_are_shown_once_declared(tmp_path):
