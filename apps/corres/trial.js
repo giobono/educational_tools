@@ -4,11 +4,13 @@
 (function () {
   'use strict';
   // The engine's address comes from this app's config (config/apps/corres/
-  // config.js, served by config.php), never from a constant here; the prefix
-  // is the engine's on the one API (OD's merge brief of 19 Nov 2026 §2.1).
+  // config.js, served by config.php), never from a constant here; CorRes is at
+  // v3 on the one API (OD's merge brief of 19 Nov 2026 §2.1).
   const C = window.CORRES_CONFIG || {};
-  const PREFIX = '/v3/corres';
-  const API = (C.apiBase || '') + PREFIX;
+  // Every call goes through the shared client, edu_common.js (OD's brief of
+  // 2 Jan 2027, #167, §3 move 2): sign-in, the Terms and the error lines are
+  // the ones every page has. This adds nothing but CorRes's address.
+  const api = (method, path, body, more) => callAppAPI('corres', path, body, { version: 'v3', method, ...more });
   // CorRes always signs in, as the other tools do (OD's brief amendment 2 of
   // 31 Dec 2026, §0.2). The page's half of the old switch, requireSignIn, is
   // not read: a host config that still sets it false changes nothing.
@@ -91,31 +93,6 @@
   function fillTips(root) { $$('[data-tip-id]', root).forEach((el) => { if (!el.dataset.tipDone) { el.insertAdjacentHTML('beforeend', tip(el.dataset.tipId)); el.dataset.tipDone = '1'; } }); }
 
   // --- plumbing ---------------------------------------------------------------
-  async function call(method, path, body, isForm, retried) {
-    const opt = { method, headers: { 'X-Request-Id': crypto.randomUUID() } };
-    if (method === 'POST') opt.headers['Idempotency-Key'] = crypto.randomUUID();
-    // Sign-in without metering (§3): the token on every call, from signin.js
-    // alone; no project header, because nothing here is charged.
-    if (typeof window.getToken === 'function') {
-      const tok = await window.getToken();
-      if (tok) opt.headers['Authorization'] = `Bearer ${tok}`;
-    }
-    if (body && !isForm) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
-    if (body && isForm) opt.body = body;
-    const r = await fetch(API + path, opt);
-    const text = await r.text();
-    let data; try { data = JSON.parse(text); } catch (e) { data = text; }
-    if (!r.ok) {
-      const d = data && data.detail;
-      const code = d && typeof d === 'object' ? d.code : null;
-      // The Terms once (S2/S3, shown by metering.js), then the call again.
-      if (code === 'terms_required' && !retried && window.ArtieMetering
-          && await window.ArtieMetering.requireTerms()) return call(method, path, body, isForm, true);
-      const msg = typeof d === 'string' ? d : (d && d.message) || `Something went wrong (${r.status}). Try again; if it repeats, note it here.`;
-      const err = new Error(msg); err.status = r.status; err.detail = d; err.code = code; throw err;
-    }
-    return data;
-  }
   // An error's string comes from metering.js where its code has one (401
   // sends the person to sign in; S10–S15 by code); the page's toast otherwise.
   function fail(e) {
@@ -232,13 +209,27 @@
     box.hidden = false;
   }
 
-  async function waitTask(taskId, onTick) {
-    for (;;) {
-      const t = await call('GET', `/tasks/${taskId}`);
-      if (onTick) await onTick(t);
-      if (['succeeded', 'failed', 'cancelled'].includes(t.state)) return t;
-      await new Promise((r) => setTimeout(r, 1500));
-    }
+  // The one way to start a task, follow it and come back with what it did
+  // (OD's brief of 2 Jan 2027, #167, §3 move 3). `start` returns {task_id,
+  // run?}; the run followed is that one, else the one on the page. `line` is
+  // the progress indicator's title, `idle` what it says while the run has no
+  // line of its own, and `onTick` is given the run on each poll. A task that
+  // failed or was cancelled is returned, not thrown, so that the caller shows
+  // the server's own line (`task.error.plain`).
+  async function startAndFollow({ start, line, note, idle = 'Working', onTick }) {
+    progressStart(line, null, note);
+    try {
+      const out = await start(), of = (out.run || run).run_id;
+      let now = out.run || run, task = { state: 'succeeded' };
+      try {
+        await pollTask('corres', out.task_id, { version: 'v3', intervalMs: 1500, onProgress: async () => {
+          now = await api('GET', `runs/${of}`);
+          progressLine(now.running ? now.running.line : idle);
+          if (onTick) await onTick(now);
+        } });
+      } catch (e) { if (!e.task) throw e; task = e.task; }
+      return { state: task.state, task, run: now };
+    } finally { progressEnd(); }
   }
 
   // --- navigation and the clock ------------------------------------------------
@@ -286,21 +277,18 @@
       };
     });
   }
-  async function sendFeedback(body) {
-    const headers = { 'Content-Type': 'application/json' };
-    if (typeof window.getToken === 'function') { const t = await window.getToken(); if (t) headers.Authorization = `Bearer ${t}`; }
-    const base = (window.CORRES_CONFIG && window.CORRES_CONFIG.apiBase) || '';
-    const r = await fetch(`${base}/v1/account/feedback`, { method: 'POST', headers, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(String(r.status));
-  }
+  const sendFeedback = (body) => callAppAPI('account', 'feedback', body);
 
   // --- page 1 ---------------------------------------------------------------------
   async function loadExamples() {
     try {
+      // Signed out: the shared panel (S1) asks the person to sign in. Asking
+      // for the samples would send them there before they had read it.
+      if (typeof window.getToken === 'function' && !await window.getToken()) { $('#tr-examples').textContent = ''; return; }
       // OD's merge brief of 19 Nov §4 (AD §3): only a corpus that is present
       // on this host is offered; an absent one is simply absent, and the
       // line above the buttons goes with the last of them.
-      const ex = (await call('GET', '/examples')).filter((e) => e.available);
+      const ex = (await api('GET', 'examples')).filter((e) => e.available);
       // AD brief of 20 Nov §5: the stored result is the default where one
       // exists for the version now serving. The live run beside it is one
       // setting (CD brief of 20 Nov §3.2, D15): off for the launch, and turned
@@ -338,7 +326,7 @@
     progressStart(title, null);
     try {
       const t0 = performance.now();
-      run = await call('POST', mode === 'stored' ? `/runs/example/${id}/stored` : `/runs/example/${id}`);
+      run = await api('POST', mode === 'stored' ? `runs/example/${id}/stored` : `runs/example/${id}`);
       started = Date.now(); frames = null;
       // A stored result is complete: every page can be reached, and the
       // review still happens in order (§5.4), so it opens at page 3.
@@ -358,7 +346,7 @@
     // OD's brief of 9 Dec 2026, part 2, §2.5: the server records this upload from the bytes it receives.
     clearStop();
     const fd = new FormData(); fd.append('file', f); fd.append('corpus_id', $('#tr-cid').value || 'upload');
-    try { const t0 = performance.now(); run = await call('POST', '/runs/upload', fd, true); started = Date.now(); const s = (performance.now() - t0) / 1000; $('#p2-time').textContent = 'Upload and check took ' + fmtS(s); afterCheck(s); }
+    try { const t0 = performance.now(); run = await api('POST', 'runs/upload', fd, { form: true }); started = Date.now(); const s = (performance.now() - t0) / 1000; $('#p2-time').textContent = 'Upload and check took ' + fmtS(s); afterCheck(s); }
     catch (e) { fail(e); }
   };
 
@@ -391,7 +379,7 @@
         .map(({ el, x }) => ({ document: x.document, column: x.column, value: +el.value }));
       $('#p3-marks-go').disabled = true;
       try {
-        run = await call('POST', `/runs/${run.run_id}/low-confidence`, { corrections });
+        run = await api('POST', `runs/${run.run_id}/low-confidence`, { corrections });
         renderMarks();
       } catch (e) { fail(e); $('#p3-marks-go').disabled = false; }
     };
@@ -532,7 +520,7 @@
     $('#p3-go').disabled = true;
     clearStop(); showRefused(null);
     try {
-      const t = await call('POST', `/runs/${run.run_id}/confirm`, { answers, framing, point_x: $('#tr-pointx').value });
+      const t = await api('POST', `runs/${run.run_id}/confirm`, { answers, framing, point_x: $('#tr-pointx').value });
       show('p4'); await runMain(t.task_id);
     } catch (e) {
       if (e.code === 'unanswered' && e.detail && Array.isArray(e.detail.unanswered)) showRefused(e.detail.unanswered, answers);
@@ -571,7 +559,7 @@
   async function drawPage4() {
     renderBlocks();   // first: the counts don't wait for the first view, or depend on it
     if (run.first_view && fvDrawnFor !== run.run_id) {
-      const fv = await call('GET', `/runs/${run.run_id}/first-view`);
+      const fv = await api('GET', `runs/${run.run_id}/first-view`);
       fvDrawnFor = run.run_id;
       heat($('#fv-canvas'), fv.concepts, fv.residuals, true);
       // AD brief of 20 Nov §3: the view is seriated (engine `_seriate`, the
@@ -592,21 +580,18 @@
     // AD brief of 24 Nov 2026 §3: the step and the time so far only. The
     // estimate (37 s shown, 1 min 38 s taken on the walk-through) returns when
     // it has been measured against real runs on the serving host and AD rules.
-    progressStart('the main run', null);
-    const done = await waitTask(taskId, async () => {
-      run = await call('GET', `/runs/${run.run_id}`);
-      progressLine(run.running && run.running.line);
+    const done = await startAndFollow({ start: async () => ({ task_id: taskId }), line: 'the main run', idle: '', onTick: async (now) => {
+      run = now;
       await drawPage4();
       $('#p4-time').textContent = 'This page so far: ' + fmtS((Date.now() - t0) / 1000);
-    });
-    progressEnd();
+    } });
     // AD review of 12 Nov §5: a plain line, never G4's raw output; the
     // technical message is in the reviewer's report.
     // Trial brief v1.2 §2.2 (F4): the plain lines are sentences; the report
     // sentence is added once, and "couldn't continue" is not said before a
     // line that says the first view is still shown.
     if (done.state !== 'succeeded') {
-      const er = done.error || {};
+      const er = done.task.error || {};
       // AD's brief to D2Dev of 2 Dec 2026, §2 rows 1 and 2: the server's line
       // names CorRes and says what follows, so the page adds no lead of its own.
       const plain = String(er.plain || "CorRes couldn't continue.").trim();
@@ -622,8 +607,8 @@
   // --- page 5 ---------------------------------------------------------------------
   async function refreshFrames() {
     if (!run) return;
-    try { frames = await call('GET', `/runs/${run.run_id}/frames`); } catch (e) { if (e.status === 404) return; throw e; }
-    run = await call('GET', `/runs/${run.run_id}`);
+    try { frames = await api('GET', `runs/${run.run_id}/frames`); } catch (e) { if (e.status === 404) return; throw e; }
+    run = await api('GET', `runs/${run.run_id}`);
     renderFrames(); renderChecklist(); renderExport(); renderNotes(); renderStored(); renderRights();
     renderSteps(current()); renderNext(current());
     loadReadings();   // not awaited: the first reading of a large corpus takes several seconds
@@ -686,7 +671,7 @@
       <div class="k">Who voices this frame${tip('p5.frame.shares')}</div>${fr.shares_by_population.some((s) => s.share != null) ? `<ul>${fr.shares_by_population.filter((s) => s.share != null).map((s) => `<li>${esc(s.population)} (${esc(s.detail)}; ${cnt(s.documents, 'document')}, about ${s.mean_concepts_per_document.toFixed(1)} concepts each): ${s.share.toFixed(2)}</li>`).join('')}</ul>` : '<div class="tr-small">no category details, so who voices it isn’t shown</div>'}
     </div>`).join('') + (f.unplaced.length ? `<div class="tr-frame"><div class="k">In no frame${tip('p5.unplaced')}</div><div>${concepts(f.unplaced)}</div></div>` : '')
       + (f.number_of_frames === 0 ? `<p>No group held up well enough to be called a frame, so everything here describes your documents: a picture of this corpus, not a finding about frames.${tip('p5.no_frame')}</p>` : '');
-    $$('input.tr-name').forEach((inp) => { inp.onchange = async () => { await call('POST', `/runs/${run.run_id}/frames/${inp.dataset.frame}/name`, { name: inp.value }); refreshFrames(); }; });
+    $$('input.tr-name').forEach((inp) => { inp.onchange = async () => { await api('POST', `runs/${run.run_id}/frames/${inp.dataset.frame}/name`, { name: inp.value }); refreshFrames(); }; });
     if (f.consensus) heat($('#sd-canvas'), f.consensus.concepts, f.consensus.values, false);
     const nf = `${cnt(f.number_of_frames, 'frame')} among ${cnt(+f.number_of_groups, 'group')}`;
     $('#p5-chosen').innerHTML = `<h3>What the app chose, and why</h3><p>${f.k === f.recommended_k ? `${chosenLine(nf, f)}${tip('p5.chosen.k')}` : `${nf}; you chose ${cnt(f.k, 'group')}, where ${f.recommended_k} held up best.${tip('p5.chosen.k_other')}`}</p>
@@ -723,8 +708,8 @@
   // link (a blank page without a mail program) and page 5 only noted it.
   const asked = () => ((run && run.check_requests) || []).some((r) => r.sent);
   async function sendCheckRequest() {
-    const out = await call('POST', `/runs/${run.run_id}/checks/request`);
-    run = await call('GET', `/runs/${run.run_id}`);
+    const out = await api('POST', `runs/${run.run_id}/checks/request`);
+    run = await api('GET', `runs/${run.run_id}`);
     return out;
   }
   function askButton(box, id) {
@@ -743,10 +728,8 @@
   async function signedInEmail() {
     try {
       if (typeof window.getToken !== 'function') return null;
-      const tok = await window.getToken(); if (!tok) return null;
-      const r = await fetch(`${C.apiBase || ''}/v1/account`, { headers: { Authorization: `Bearer ${tok}` } });
-      if (!r.ok) return null;
-      const j = await r.json();
+      if (!await window.getToken()) return null;
+      const j = await callAppAPI('account', '', null, { method: 'GET' });
       return (j && j.person && j.person.email) || null;
     } catch (e) { return null; }
   }
@@ -812,7 +795,7 @@
       rv.hidden = false;
       const rvars = reviewVars(review.result);
       rv.innerHTML = `<b>${esc(review.title)}: what changed</b><ul>${(review.review.lines || []).map((l, n) => `<li>${esc(l)}${tip((review.review.line_ids || [])[n] || '', rvars)}</li>`).join('')}${(review.review.tiers_changed || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul><button class="tr-btn tr-primary" id="ack">I've read this</button>`;
-      $('#ack').onclick = async () => { await call('POST', `/runs/${run.run_id}/checklist/${review.key}/acknowledge`); refreshFrames(); };
+      $('#ack').onclick = async () => { await api('POST', `runs/${run.run_id}/checklist/${review.key}/acknowledge`); refreshFrames(); };
     } else rv.hidden = true;
     $('#p6-items').innerHTML = f.checklist.filter((i) => i.shown).map((i) => {
       const can = i.available && !liveItem && !review && i.state !== 'running';
@@ -856,21 +839,19 @@
         ${v.runs.map((r) => `<br><a href="#" data-open-run="${esc(r)}">Open run ${esc(r)}</a>`).join('')}</div>`).join('')
       + (f.variation ? `<p class="tr-small">This run changed one setting from run <a href="#" data-open-run="${esc(f.variation.of)}">${esc(f.variation.of)}</a>: ${esc(f.variation.label.toLowerCase())}.</p>` : '') : '';
     $$('[data-variation]').forEach((b) => { b.onclick = () => runVariation(b.dataset.variation); });
-    $$('[data-open-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); run = await call('GET', `/runs/${a.dataset.openRun}`); await refreshFrames(); show('p5'); }; });
+    $$('[data-open-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); run = await api('GET', `runs/${a.dataset.openRun}`); await refreshFrames(); show('p5'); }; });
   }
   async function runVariation(key) {
     if (P6_READ_ONLY) return;
     liveItem = true; renderChecklist();
     try {
-      const out = await call('POST', `/runs/${run.run_id}/variations`, { change: key });
-      run = out.run; frames = null; fvDrawnFor = null;
-      progressStart('the new run', null); // AD brief of 24 Nov §3
-      await waitTask(out.task_id, async () => {
-        const r = await call('GET', `/runs/${run.run_id}`);
-        progressLine(r.running ? r.running.line : 'Working');
-      });
+      await startAndFollow({ line: 'the new run', start: async () => {
+        const out = await api('POST', `runs/${run.run_id}/variations`, { change: key });
+        run = out.run; frames = null; fvDrawnFor = null;
+        return out;
+      } });
     } catch (e) { fail(e); }
-    progressEnd(); liveItem = false; await refreshFrames();
+    liveItem = false; await refreshFrames();
     // §4.2: the new run's frames are ready; Next goes to them, the page stays.
     nextOverride = 'p5'; renderNext(current()); ready('Your frames are ready');
   }
@@ -882,16 +863,12 @@
     clearStop(); liveItem = true; renderChecklist(); renderReadings();
     let next = null;
     try {
-      const out = await call('POST', `/runs/${run.run_id}/variations`, value === undefined ? { change: key } : { change: key, value });
-      progressStart('the new run', null); // AD brief of 24 Nov §3
-      const done = await waitTask(out.task_id, async () => {
-        const r = await call('GET', `/runs/${out.run.run_id}`);
-        progressLine(r.running ? r.running.line : 'Working');
-      });
-      if (done && done.state !== 'succeeded') stopLine(String((done.error || {}).plain || "CorRes couldn't continue.").trim());
-      else next = await call('GET', `/runs/${out.run.run_id}`);
+      const done = await startAndFollow({ line: 'the new run',
+        start: () => api('POST', `runs/${run.run_id}/variations`, value === undefined ? { change: key } : { change: key, value }) });
+      if (done.state !== 'succeeded') stopLine(String((done.task.error || {}).plain || "CorRes couldn't continue.").trim());
+      else next = await api('GET', `runs/${done.run.run_id}`);
     } catch (e) { fail(e); }
-    progressEnd(); liveItem = false;
+    liveItem = false;
     if (next) { run = next; frames = null; fvDrawnFor = null; }
     await refreshFrames();
     if (!next) return;
@@ -909,25 +886,21 @@
     if (P6_READ_ONLY) return;
     liveItem = true; renderChecklist();
     const item = frames.checklist.find((i) => i.key === key) || { title: key }; const t0 = Date.now();
-    progressStart(item.title, null, 'Nothing else starts while this runs. You can rename frames, browse the table and read the shared concepts.');
     try {
-      const t = await call('POST', `/runs/${run.run_id}/checklist`, { item: key });
-      await waitTask(t.task_id, async () => {
-        const r = await call('GET', `/runs/${run.run_id}`);
-        progressLine(r.running ? r.running.line : 'Working');
-      });
+      await startAndFollow({ line: item.title, note: 'Nothing else starts while this runs. You can rename frames, browse the table and read the shared concepts.',
+        start: () => api('POST', `runs/${run.run_id}/checklist`, { item: key }) });
     } catch (e) { fail(e); }
-    progressEnd(); liveItem = false; await refreshFrames();
+    liveItem = false; await refreshFrames();
     $('#p6-time').textContent = `The last item took ${fmtS((Date.now() - t0) / 1000)}`;
   }
   // The stored value is the method's word; the label is AD's plain one (12 Nov).
   const READINGS = [['shared priority', 'shared priority'], ['distinct framings of the same problem', 'two framings of the same problem'], ['explicit disagreement', 'explicit disagreement'], ['co-mention only', 'mentioned together, nothing more']];
   async function showBridging() {
-    const list = await call('GET', `/runs/${run.run_id}/bridging`);
+    const list = await api('GET', `runs/${run.run_id}/bridging`);
     $('#p6-bridging').innerHTML = '<h3>Reading the shared concepts</h3>' + (list.length ? list.map((b) => `<div class="tr-card"><b>${esc(b.concept)}</b> sits in ${esc(b.frame)} and is pulled towards ${esc(b.towards)}: ${cnt(b.document_count, 'document')} ${b.document_count === 1 ? 'carries' : 'carry'} it alongside concepts from both.
       <div class="tr-doclist">${b.documents.slice(0, 60).map((d) => `${esc(d.document)} ${esc(d.label)}: with ${esc(d.with_own.join(', '))} | ${esc(d.with_other.join(', '))}`).join('<br>')}</div>
       <label>What the overlap means, in your reading${tip('p6.bridging.reading')} <select data-reading="${esc(b.concept)}"><option value="">not yet read</option>${READINGS.map(([v, l]) => `<option value="${esc(v)}" ${b.reading && b.reading.reading === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>`).join('') : '<p>No concept in this run is shared between frames.</p>');
-    $$('[data-reading]').forEach((s) => { s.onchange = async () => { if (!s.value) return; await call('POST', `/runs/${run.run_id}/bridging/reading`, { concept: s.dataset.reading, reading: s.value }); toast('Reading recorded.'); }; });
+    $$('[data-reading]').forEach((s) => { s.onchange = async () => { if (!s.value) return; await api('POST', `runs/${run.run_id}/bridging/reading`, { concept: s.dataset.reading, reading: s.value }); toast('Reading recorded.'); }; });
   }
 
   // --- page 7 ---------------------------------------------------------------------
@@ -937,7 +910,7 @@
   // researcher at step 7 (AD handoff to OD of 20 Nov §3; OD brief of 21 Nov §1).
   async function downloadReviewer() {
     try {
-      const r = await fetchExport(`/runs/${run.run_id}/export/reviewer`);
+      const r = await fetchExport(`runs/${run.run_id}/export/reviewer`);
       const url = URL.createObjectURL(await r.blob());
       const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}_for_your_reviewer.zip`); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -946,26 +919,13 @@
   // Item 7 (OD's brief to D2Dev of 13 Dec 2026, §5): the whole piece of work.
   async function downloadWhole() {
     try {
-      const r = await fetchExport(`/runs/${run.run_id}/export/whole`);
+      const r = await fetchExport(`runs/${run.run_id}/export/whole`);
       const url = URL.createObjectURL(await r.blob());
       const a = document.createElement('a'); a.href = url; a.download = exportName(r, `corres_${run.run_id}_whole.zip`); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) { fail(err); }
   }
-  async function fetchExport(path) {
-    const headers = { 'X-Request-Id': crypto.randomUUID() };
-    if (typeof window.getToken === 'function') {
-      const tok = await window.getToken();
-      if (tok) headers['Authorization'] = `Bearer ${tok}`;
-    }
-    const r = await fetch(API + path, { headers });
-    if (!r.ok) {
-      let d = null; try { d = (await r.json()).detail; } catch (e) { /* not JSON */ }
-      const msg = typeof d === 'string' ? d : (d && d.message) || `Something went wrong (${r.status}). Try again; if it repeats, note it here.`;
-      const err = new Error(msg); err.status = r.status; err.detail = d; err.code = d && typeof d === 'object' ? d.code : null; throw err;
-    }
-    return r;
-  }
+  const fetchExport = (path) => api('GET', path, null, { raw: true });
   const exportName = (r, fallback) => { const m = /filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition') || ''); return m ? m[1] : fallback; };
   // --- what each document says (the merge build, step 2) --------------------------
   // D2Dev's brief to D1Dev of 31 Dec 2026, step 2, §2, carrying OD's brief of
@@ -1030,7 +990,7 @@
     if (run.stage !== 'first_stop') { renderReadings(); return; }
     renderReadings(readings ? '' : 'Reading each document. This can take a few seconds the first time.');
     try {
-      const got = await call('GET', `/runs/${of}/readings`);
+      const got = await api('GET', `runs/${of}/readings`);
       if (!run || run.run_id !== of) return;   // another run was opened meanwhile
       readings = got; renderReadings();
     } catch (e) {
@@ -1124,14 +1084,14 @@
     const groups = $('#p5-groups'), start = (k) => $(`[data-step2-variation="${k}"]`);
     if (groups) groups.onchange = () => { start('groups').disabled = liveItem || !groups.value; };
     $$('[data-step2-variation]').forEach((b) => { b.onclick = () => runStep2Variation(b.dataset.step2Variation, b.dataset.step2Variation === 'groups' ? +groups.value : undefined); });
-    $$('[data-step2-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); try { run = await call('GET', `/runs/${a.dataset.step2Run}`); await refreshFrames(); show('p5'); } catch (err) { fail(err); } }; });
+    $$('[data-step2-run]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); try { run = await api('GET', `runs/${a.dataset.step2Run}`); await refreshFrames(); show('p5'); } catch (err) { fail(err); } }; });
   }
   async function setThreshold() {
     const of = run.run_id, q = parseFloat($('#p5-threshold').value), says = $('#p5-threshold-said'), go = $('#p5-threshold-go');
     if (!(q >= 0.5 && q < 1)) { says.textContent = THRESHOLD_RANGE; return; }
     says.textContent = ''; go.disabled = true;
     try {
-      const got = await call('POST', `/runs/${of}/readings`, { emphasis_quantile: q });
+      const got = await api('POST', `runs/${of}/readings`, { emphasis_quantile: q });
       if (run && run.run_id === of) { readings = got; renderReadings(); }
     } catch (e) { if (e.status === 422 && typeof e.detail === 'string') says.textContent = said(e.detail); else fail(e); } finally { go.disabled = false; }
   }
@@ -1146,7 +1106,7 @@
       // report is shown in it once fetched, from the page's own copy.
       const w = window.open('', '_blank');
       try {
-        const r = await fetchExport(`/runs/${run.run_id}/export/article?tz=${encodeURIComponent(zone())}`);
+        const r = await fetchExport(`runs/${run.run_id}/export/article?tz=${encodeURIComponent(zone())}`);
         const url = URL.createObjectURL(await r.blob());
         if (w) w.location = url; else window.location = url;
       } catch (err) { if (w) w.close(); fail(err); }
@@ -1178,7 +1138,7 @@
     const q = new URLSearchParams(window.location.search), id = q.get('run'), page = q.get('step');
     if (!id) return;
     try {
-      run = await call('GET', `/runs/${encodeURIComponent(id)}`);
+      run = await api('GET', `runs/${encodeURIComponent(id)}`);
       await refreshFrames();
       if (!frames) return;               // a run with no frames yet has no page to return to
       reached = PAGES.length;

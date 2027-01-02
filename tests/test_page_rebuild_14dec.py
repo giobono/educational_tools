@@ -106,10 +106,10 @@ def test_the_confirmation_carries_the_retention_statement():
 
 def test_the_box_is_feedback_set_apart_and_not_kept_with_the_run():
     js = text("apps/corres/trial.js")
-    notes = js[js.index("function renderNotes()"):js.index("async function sendFeedback")]
-    assert "/runs/${run.run_id}/notes" not in notes
+    notes = js[js.index("function renderNotes()"):js.index("const sendFeedback")]
+    assert "runs/${run.run_id}/notes" not in notes
     assert "box.classList.add('tr-feedback')" in notes and "Feedback to the people building ArtieEd" in notes
-    assert "`${base}/v1/account/feedback`" in js
+    assert "callAppAPI('account', 'feedback', body)" in js
     assert ".tr-feedback" in text("apps/corres/trial.css")
 
 

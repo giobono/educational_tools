@@ -22,7 +22,7 @@ def test_corres_offers_the_whole_piece_of_work_on_its_export_page():
     p7 = html[html.index('id="p7"'):html.index("</section>", html.index('id="p7"'))]
     assert 'id="p7-whole"' in p7 and 'data-placeholder="cd"' in p7
     assert "PLACEHOLDER WORDING, pending CD" in p7
-    assert "fetchExport(`/runs/${run.run_id}/export/whole`)" in js
+    assert "fetchExport(`runs/${run.run_id}/export/whole`)" in js
 
 
 def test_the_account_panel_offers_everything_of_mine():

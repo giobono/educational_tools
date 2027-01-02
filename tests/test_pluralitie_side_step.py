@@ -210,7 +210,7 @@ def test_corres_opens_a_run_named_in_its_address_at_the_page_asked_for():
     js = (CORRES / "trial.js").read_text(encoding="utf-8")
     boot = js.split("// --- boot")[1]
     assert "new URLSearchParams(window.location.search)" in boot
-    assert "call('GET', `/runs/${encodeURIComponent(" in boot
+    assert "api('GET', `runs/${encodeURIComponent(" in boot
     assert "show(PAGES.includes(page) ? page : 'p5')" in boot
 
 
