@@ -67,5 +67,5 @@ def test_the_cr3_page_reads_config_and_loads_the_shared_signin():
     assert "trial_config.js" not in page
     js = text("apps/corres/trial.js")
     assert "window.CORRES_CONFIG" in js and "127.0.0.1" not in js
-    assert "'/v3/corres'" in js and "/trial/corres" not in js
+    assert "callAppAPI('corres', path, body, { version: 'v3'" in js and "/trial/corres" not in js
     assert "requireSignIn" in js and "window.getToken" in js

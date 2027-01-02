@@ -76,9 +76,9 @@ function _crRateLimited(app) {
   return `${app || 'This app'} couldn't carry on: you've reached the most requests one person can make in a short time. `
     + 'Wait a few minutes and try again. Nothing extra was charged.';
 }
-// The app a request was for, from its address (/v1/<app>/…), or null.
+// The app a request was for, from its address (/v1/<app>/…, /v3/corres/…), or null.
 function _crAppOf(url) {
-  const m = /\/v1\/([a-z_]+)\//.exec(url || '');
+  const m = /\/v\d+\/([a-z_]+)\//.exec(url || '');
   return m ? CR_APP_NAMES[m[1]] || m[1] : null;
 }
 // CD's handoff of 7 Dec 2026, G6: the truncation line names the app, where known.
@@ -115,6 +115,9 @@ async function _crParseApiError(res) {
     body = await res.json();
     code = body?.detail?.code || body?.error?.code || code;
     detail = body?.detail?.message || body?.error?.message || detail;
+    // CorRes's API often sends its plain sentence as the whole `detail`. The
+    // web framework's own two are not sentences for a researcher.
+    if (typeof body?.detail === 'string' && !/^(Not Found|Method Not Allowed)$/.test(body.detail)) detail = body.detail;
   } catch (_) { /* keep statusText */ }
 
   // AD's Addendum 3 of 4 Dec 2026, §3.1: no provider or exception text, and no
@@ -177,38 +180,45 @@ async function _crRequest(url, init) {
 
 // §A — App-specific endpoint helper
 //
-// POSTs body to ${cfg.apiBase}/v1/${appId}/${path} and returns the parsed
-// JSON response. Errors thrown carry .code and .status for callers that
-// need machine-readable error handling.
+// Calls ${cfg.apiBase}/${version}/${appId}/${path} and returns the parsed
+// JSON response, or the text of a reply that is not JSON. Errors thrown carry
+// .code, .status and .detail for callers that need them.
 //
-// Used by Phase 1 consolidation in v0.9.3. v0.10.0 generalises this across
-// every workflow that has a server-side endpoint.
-async function callAppAPI(appId, path, body) {
+// With three arguments it POSTs `body` as JSON under /v1, as it always has.
+// The options are what CorRes needed to use it too (OD's brief to D2Dev of
+// 2 Jan 2027, ebono_governance #167, §3 move 2):
+//
+// @param {Object}  [opts]
+// @param {string}  [opts.version='v1'] CorRes is at 'v3'
+// @param {string}  [opts.method='POST'] a GET sends no body and no Idempotency-Key
+// @param {boolean} [opts.form=false] send `body` (a FormData) as it is
+// @param {boolean} [opts.raw=false] return the Response itself, for a download
+async function callAppAPI(appId, path, body, opts = {}) {
   const cfg = window.CORRES_CONFIG;
   if (!cfg || !cfg.apiBase) {
     throw new Error('CORRES_CONFIG not loaded — check config.js is deployed');
   }
-
-  const requestId = (crypto.randomUUID && crypto.randomUUID()) ||
-                    (Date.now() + '-' + Math.random().toString(36).slice(2));
-  // One idempotency key per call, matching the platform's
-  // UNIQUE(tenant_id, app_id, idempotency_key) task-creation contract —
-  // protects against a double-submit (e.g. a stray double-click before
-  // the button disables) creating two tasks for the same logical request.
-  const idempotencyKey = (crypto.randomUUID && crypto.randomUUID()) ||
-                          (Date.now() + '-' + Math.random().toString(36).slice(2));
-
-  const res = await _crRequest(`${cfg.apiBase}/v1/${appId}/${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Request-Id': requestId,
-      'Idempotency-Key': idempotencyKey,
-    },
-    body: JSON.stringify(body),
-  });
-
-  return res.json();
+  const method = opts.method || 'POST';
+  const newId = () => (crypto.randomUUID && crypto.randomUUID()) ||
+                      (Date.now() + '-' + Math.random().toString(36).slice(2));
+  const init = { method, headers: { 'X-Request-Id': newId() } };
+  if (method !== 'GET') {
+    // One idempotency key per call, matching the platform's
+    // UNIQUE(tenant_id, app_id, idempotency_key) task-creation contract —
+    // protects against a double-submit (e.g. a stray double-click before
+    // the button disables) creating two tasks for the same logical request.
+    init.headers['Idempotency-Key'] = newId();
+    if (opts.form) init.body = body;      // the browser sets the form's own Content-Type
+    else if (body != null) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+  }
+  const address = [cfg.apiBase, opts.version || 'v1', appId, path].filter(Boolean).join('/');
+  const res = await _crRequest(address, init);
+  if (opts.raw) return res;
+  const text = await res.text();
+  try { return JSON.parse(text); } catch (_) { return text; }
 }
 window.callAppAPI = callAppAPI;
 
@@ -239,8 +249,10 @@ window.callAppAPI = callAppAPI;
 // @param {string} appId
 // @param {string} taskId
 // @param {Object} [opts]
-// @param {(progress: any) => void} [opts.onProgress] called with the
-//        task's progress object on every poll (app-defined shape, §6.2.4)
+// @param {(progress: any) => (void|Promise)} [opts.onProgress] called with
+//        the task's progress object on every poll (app-defined shape,
+//        §6.2.4), and waited for where it returns a promise
+// @param {string} [opts.version='v1'] as callAppAPI's: CorRes is at 'v3'
 // @param {number} [opts.intervalMs=1000]
 // @param {string} [opts.routeSegment] extra path segment between appId
 //        and "tasks", if this app's task routes aren't at the bare root
@@ -272,13 +284,13 @@ window.pollTask = async function pollTask(appId, taskId, opts = {}) {
   const segment = opts.routeSegment ? `${opts.routeSegment}/` : '';
 
   while (true) {
-    const res = await _crFetch(`${cfg.apiBase}/v1/${appId}/${segment}tasks/${taskId}`);
+    const res = await _crFetch(`${cfg.apiBase}/${opts.version || 'v1'}/${appId}/${segment}tasks/${taskId}`);
     if (!res.ok) {
       throw await _crParseApiError(res);
     }
     const task = await res.json();
 
-    if (opts.onProgress) opts.onProgress(task.progress);
+    if (opts.onProgress) await opts.onProgress(task.progress);
     // AD's brief to D2Dev of 3 Dec 2026 v1.1, §3 row 13 (OD's D3, with AD's
     // condition): a task held by the rate limit waits rather than fails, and
     // says so in plain words naming its app. The line is the server's.

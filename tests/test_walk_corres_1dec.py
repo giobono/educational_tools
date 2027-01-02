@@ -103,7 +103,7 @@ def test_page_6_shows_no_estimate_and_a_finished_check_its_time():
     fn = _fn(JS, "renderChecklist")
     assert "estimate_seconds" not in fn and "About ${" not in fn
     assert "' · done in ' + fmtS(i.seconds)" in fn
-    assert "progressStart(item.title, null," in JS
+    assert "startAndFollow({ line: item.title," in JS
 
 
 def test_pluralitie_refuses_another_persons_analysis_in_its_own_sentence(tmp_path):

@@ -53,9 +53,9 @@ def node():
 HARNESS = """
 const B = %s, SENT = [], OUT = {};
 let answer = (method, path, body) => null;
-window.CORRES_CONFIG = { apiBase: '' };
+window.CORRES_CONFIG = { apiBase: 'https://api.test' };
 window.fetch = async (url, opt) => {
-  const path = String(url).replace('/v3/corres', ''), method = (opt || {}).method || 'GET';
+  const path = String(url).replace('https://api.test', '').replace('/v3/corres', ''), method = (opt || {}).method || 'GET';
   const body = opt && typeof opt.body === 'string' ? JSON.parse(opt.body) : null;
   if (method === 'POST') SENT.push([path, body]);
   let a = answer(method, path, body);
@@ -80,7 +80,7 @@ def page(tmp_path, body, before="", after=""):
     main = src[src.index("<header class=\"tr-head\""):src.index("<script src=\"trial.js")]
     script = lambda s: "<script>" + s.replace("</script", "<\\/script") + "</script>"
     html = ("<!doctype html><meta charset='utf-8'><body>" + main + script(HARNESS % json.dumps(body) + before)
-            + script(text("apps/common/model_choice.js")) + script(text("apps/corres/glossary.js")) + script(text("apps/corres/trial.js"))
+            + script(text("edu_common.js")) + script(text("apps/common/model_choice.js")) + script(text("apps/corres/glossary.js")) + script(text("apps/corres/trial.js"))
             + script("window.DONE = (async () => { try { await wait(100);" + after
                      + "} catch (e) { OUT.error = String(e && e.stack || e); } OUT.sent = SENT; return OUT; })();"))
     f = tmp_path / "page.html"

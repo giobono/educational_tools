@@ -194,7 +194,7 @@ def test_a_stop_offers_the_reviewers_report_from_the_stop_itself(tmp_path):
 
 def test_ask_for_the_checks_goes_through_the_server_and_confirms_only_what_it_sent():
     assert "mailto:" not in TR.split("function renderAskForChecks()")[1].split("\n  }\n")[0]
-    assert "call('POST', `/runs/${run.run_id}/checks/request`)" in TR
+    assert "api('POST', `runs/${run.run_id}/checks/request`)" in TR
     assert "const asked = () => ((run && run.check_requests) || []).some((r) => r.sent);" in TR
     assert ("Your request has been sent. We'll email the results to ${email ? esc(email) : 'the email you "
             "signed in with'}, with the records your reviewer will want.") in TR
